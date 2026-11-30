@@ -81,6 +81,8 @@ export interface Order {
 
 export interface ContractorProfile {
   fullName: string;
+  /** The company the contractor trades as, taken at signup. */
+  companyName?: string;
   nationalId: string;
   phone: string;
   username: string;

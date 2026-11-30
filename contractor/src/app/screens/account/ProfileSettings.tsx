@@ -45,6 +45,12 @@ export default function ProfileSettings() {
         <div className="rounded-[22px] overflow-hidden mb-6" style={{ backgroundColor: "white" }}>
           <CopyableField label="Full Name" value={profile.fullName} />
           {divider}
+          {profile.companyName && (
+            <>
+              <CopyableField label="Company" value={profile.companyName} />
+              {divider}
+            </>
+          )}
           <CopyableField label="National ID" value={profile.nationalId} />
           {divider}
           <CopyableField label="Phone" value={profile.phone} />

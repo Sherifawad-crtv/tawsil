@@ -1,5 +1,6 @@
 import { resetIntro } from "./introSeen";
 import { resetRole } from "./role";
+import { clearAccount } from "./account";
 
 /** Keys the app keeps on the device besides the intro flag. */
 const DEVICE_KEYS: string[] = [];
@@ -12,6 +13,7 @@ const DEVICE_KEYS: string[] = [];
 export function logOut() {
   resetIntro();
   resetRole();
+  clearAccount();
   try {
     DEVICE_KEYS.forEach((k) => localStorage.removeItem(k));
   } catch {

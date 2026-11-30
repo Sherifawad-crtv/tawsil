@@ -7,9 +7,11 @@ import MobileOnlyGate from "./components/MobileOnlyGate";
 import TabLayout from "./layout/TabLayout";
 import WelcomeScreen from "./components/WelcomeScreen";
 import IntroWalkthrough from "./components/IntroWalkthrough";
+import DriverSignup from "./components/signup/DriverSignup";
 import { INTRO_STEPS } from "./components/introSteps";
 import { hasSeenIntro, markIntroSeen } from "./lib/introSeen";
-import { hasChosenRole, markRoleChosen } from "./lib/role";
+import { hasChosenRole, markRoleChosen, resetRole } from "./lib/role";
+import { loadAccount, saveAccount } from "./lib/account";
 
 import HomeScreen from "./screens/home/HomeScreen";
 import OrdersTab from "./screens/orders/OrdersTab";
@@ -22,6 +24,7 @@ export default function App() {
   const isMobileViewport = useIsMobileViewport();
   const [roleChosen, setRoleChosen] = useState(hasChosenRole);
   const [introSeen, setIntroSeen] = useState(hasSeenIntro);
+  const [account, setAccount] = useState(loadAccount);
 
   if (!isMobileViewport) {
     return <MobileOnlyGate />;
@@ -47,6 +50,22 @@ export default function App() {
         onDone={() => {
           markIntroSeen();
           setIntroSeen(true);
+        }}
+      />
+    );
+  }
+
+  // Then the signup. Going back from its first step returns to the welcome screen.
+  if (!account) {
+    return (
+      <DriverSignup
+        onBack={() => {
+          resetRole();
+          setRoleChosen(false);
+        }}
+        onComplete={(profile) => {
+          saveAccount(profile);
+          setAccount(profile);
         }}
       />
     );

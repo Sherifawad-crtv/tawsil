@@ -5,9 +5,11 @@ import { DataStoreProvider } from "./lib/store";
 import { useIsMobileViewport } from "./hooks/useIsMobileViewport";
 import MobileOnlyGate from "./components/MobileOnlyGate";
 import TabLayout from "./layout/TabLayout";
+import WelcomeScreen from "./components/WelcomeScreen";
 import IntroWalkthrough from "./components/IntroWalkthrough";
 import { INTRO_STEPS } from "./components/introSteps";
 import { hasSeenIntro, markIntroSeen } from "./lib/introSeen";
+import { hasChosenRole, markRoleChosen } from "./lib/role";
 
 import HomeScreen from "./screens/home/HomeScreen";
 import OrdersTab from "./screens/orders/OrdersTab";
@@ -18,13 +20,26 @@ import LanguageSettings from "./screens/account/LanguageSettings";
 
 export default function App() {
   const isMobileViewport = useIsMobileViewport();
+  const [roleChosen, setRoleChosen] = useState(hasChosenRole);
   const [introSeen, setIntroSeen] = useState(hasSeenIntro);
 
   if (!isMobileViewport) {
     return <MobileOnlyGate />;
   }
 
-  // First launch only: the three-step intro comes before the app itself.
+  // First launch only: who are you (contractor or driver), then the three-step intro, then the app.
+  if (!roleChosen) {
+    return (
+      <WelcomeScreen
+        onContinue={() => {
+          markRoleChosen();
+          setRoleChosen(true);
+        }}
+      />
+    );
+  }
+
+
   if (!introSeen) {
     return (
       <IntroWalkthrough

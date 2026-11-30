@@ -1,4 +1,5 @@
 import { resetIntro } from "./introSeen";
+import { resetRole } from "./role";
 
 /** Keys the app keeps on the device besides the intro flag. */
 const DEVICE_KEYS: string[] = [];
@@ -6,10 +7,11 @@ const DEVICE_KEYS: string[] = [];
 /**
  * Ends the session: forgets what this app saved on the device and reloads from the start,
  * which also drops everything held in memory. There is no sign-in screen, so the person
- * lands back on the intro, as on a first launch.
+ * lands back on the welcome screen, as on a first launch.
  */
 export function logOut() {
   resetIntro();
+  resetRole();
   try {
     DEVICE_KEYS.forEach((k) => localStorage.removeItem(k));
   } catch {

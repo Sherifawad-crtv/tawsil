@@ -222,36 +222,34 @@ export default function HomeScreen({ onStartBooking, onViewActivity, onOpenOrder
         )}
 
         {/* ── Quick Actions - Vehicle Cards ── */}
-        <div className="flex items-center justify-between mb-3">
-          <span style={{ fontFamily: "'Courier Prime', monospace", fontSize: "11px", color: "#626A76", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+        <div className="rounded-[26px] bg-white mb-6" style={{ padding: "18px 16px 16px" }}>
+          <p style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "19px", color: "#040033", lineHeight: 1.2, padding: "0 2px" }}>
             Quick Select Vehicle
-          </span>
-        </div>
-        <div
-          className="flex gap-3 pb-2 mb-6 overflow-x-auto"
-          style={{ scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch" }}
-        >
-          {VEHICLES.map((v) => (
-            <button
-              key={v.id}
-              onClick={() => onStartBooking({ category, vehicle: v.id })}
-              className="flex-shrink-0 rounded-[18px] overflow-hidden cursor-pointer active:scale-[0.96] transition-transform"
-              style={{
-                width: "130px",
-                backgroundColor: "white",
-                border: "none",
-                scrollSnapAlign: "start",
-                textAlign: "center",
-              }}
-            >
-              <div className="w-full h-[80px] flex items-center justify-center" style={{ backgroundColor: "#F8F8F6" }}>
-                <img src={v.image} alt={v.name} className="h-[52px] object-contain" />
-              </div>
-              <div className="px-3 py-2.5">
-                <span style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "13px", color: "#040033" }}>{v.name}</span>
-              </div>
-            </button>
-          ))}
+          </p>
+          <div
+            className="flex gap-3 mt-4 overflow-x-auto"
+            style={{ scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", marginRight: "-16px", paddingRight: "16px", scrollbarWidth: "none" }}
+          >
+            {VEHICLES.map((v) => (
+              <button
+                key={v.id}
+                onClick={() => onStartBooking({ category, vehicle: v.id })}
+                className="flex-shrink-0 cursor-pointer active:scale-[0.97] transition-transform text-left"
+                style={{ width: "164px", border: "none", background: "none", padding: 0, scrollSnapAlign: "start" }}
+              >
+                <div className="relative overflow-hidden rounded-[22px]" style={{ height: "132px", backgroundColor: "#F5F5F3" }}>
+                  <img
+                    src={v.image}
+                    alt=""
+                    draggable={false}
+                    className="absolute left-1/2 object-contain"
+                    style={{ width: "176px", height: "132px", bottom: "-14px", transform: "translateX(-50%)" }}
+                  />
+                </div>
+                <p style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "15px", color: "#040033", padding: "10px 2px 0" }}>{v.name}</p>
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* ── Recent Trips ── */}

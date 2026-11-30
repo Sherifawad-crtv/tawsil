@@ -4,6 +4,7 @@ import { TruckSelectorMap, type BookingPreset } from "./components/TruckSelector
 import BottomNav from "./components/BottomNav";
 import type { NavScreen } from "./components/BottomNav";
 import HomeScreen from "./components/HomeScreen";
+import HomeSheet from "./components/HomeSheet";
 import ActivityScreen from "./components/ActivityScreen";
 import InsightsScreen from "./components/InsightsScreen";
 import ProfileScreen from "./components/ProfileScreen";
@@ -65,11 +66,13 @@ export default function App() {
     <div className="min-h-screen w-full relative" style={{ backgroundColor: "#F5F5F3" }}>
       {/* Screens */}
       {screen === "home" && (
-        <HomeScreen
-          onStartBooking={handleStartBooking}
-          onViewActivity={() => setScreen("activity")}
-          onOpenOrder={() => setScreen("order-details")}
-        />
+        <HomeSheet>
+          <HomeScreen
+            onStartBooking={handleStartBooking}
+            onViewActivity={() => setScreen("activity")}
+            onOpenOrder={() => setScreen("order-details")}
+          />
+        </HomeSheet>
       )}
       {screen === "order-details" && (
         <OrderDetailsScreen onBack={() => setScreen("home")} />

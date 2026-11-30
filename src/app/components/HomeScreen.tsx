@@ -56,8 +56,8 @@ export default function HomeScreen({ onStartBooking, onViewActivity, onOpenOrder
   const greetName = user?.type === "individual" ? displayName(user).split(" ")[0] : undefined;
 
   return (
-    <div className="min-h-screen w-full" style={{ backgroundColor: "#F5F5F3" }}>
-      <div className="w-full max-w-lg mx-auto px-4" style={{ paddingTop: "max(env(safe-area-inset-top, 20px), 20px)", paddingBottom: "calc(env(safe-area-inset-bottom, 16px) + 96px)" }}>
+    <div className="w-full">
+      <div className="w-full max-w-lg mx-auto px-4" style={{ paddingTop: "8px", paddingBottom: "calc(env(safe-area-inset-bottom, 16px) + 96px)" }}>
 
         {/* ── Greeting ── */}
         <div className="mb-6">

@@ -15,9 +15,9 @@ import { displayName } from "../lib/authTypes";
 
 /* ── Mock Data ── */
 const RECENT_TRIPS = [
-  { id: "t1", from: "Al Quoz Industrial 3", to: "Jebel Ali Free Zone", date: "Apr 3, 2026", status: "completed" as const, vehicle: "Pickup", price: "EGP 285" },
-  { id: "t2", from: "Dubai Marina Office", to: "Business Bay", date: "Apr 2, 2026", status: "completed" as const, vehicle: "Van", price: "EGP 145" },
-  { id: "t3", from: "DAFZA East Wing", to: "Al Quoz Industrial 1", date: "Apr 1, 2026", status: "cancelled" as const, vehicle: "Trailer", price: "EGP 520" },
+  { id: "t1", from: "Al Quoz Industrial 3", to: "Jebel Ali Free Zone", date: "Apr 3, 2026", status: "completed" as const, vehicle: "Pickup", price: "EGP 285", angle: -28 },
+  { id: "t2", from: "Dubai Marina Office", to: "Business Bay", date: "Apr 2, 2026", status: "completed" as const, vehicle: "Van", price: "EGP 145", angle: 18 },
+  { id: "t3", from: "DAFZA East Wing", to: "Al Quoz Industrial 1", date: "Apr 1, 2026", status: "cancelled" as const, vehicle: "Trailer", price: "EGP 520", angle: 52 },
 ];
 
 const ACTIVE_TRIP = {
@@ -30,6 +30,24 @@ const ACTIVE_TRIP = {
   progress: 0.62,
   orderId: "FLT-4821",
 };
+
+/** A few streets and blocks on a pale ground: a hint of a map, not a real one. */
+function StreetHint({ angle }: { angle: number }) {
+  return (
+    <svg aria-hidden viewBox="0 0 44 44" className="absolute inset-0 w-full h-full" preserveAspectRatio="xMidYMid slice">
+      <rect width="44" height="44" fill="#E4E4DF" />
+      <g transform={`rotate(${angle} 22 22)`}>
+        <rect x="-20" y="2" width="30" height="16" rx="2" fill="#D6D7D1" />
+        <rect x="14" y="2" width="40" height="14" rx="2" fill="#DCDCD6" />
+        <rect x="-20" y="25" width="22" height="22" rx="2" fill="#DCDCD6" />
+        <rect x="8" y="23" width="46" height="26" rx="2" fill="#D6D7D1" />
+        <rect x="-20" y="17" width="80" height="6" fill="#FFFFFF" />
+        <rect x="2" y="-20" width="6" height="80" fill="#FFFFFF" />
+        <rect x="31" y="-20" width="4" height="80" fill="#F7F7F5" />
+      </g>
+    </svg>
+  );
+}
 
 interface HomeScreenProps {
   onStartBooking: (preset?: BookingPreset) => void;
@@ -273,15 +291,21 @@ export default function HomeScreen({ onStartBooking, onViewActivity, onOpenOrder
               className="rounded-[18px] p-4 flex items-center gap-3.5"
               style={{ backgroundColor: "white" }}
             >
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: trip.status === "completed" ? "rgba(18,83,250,0.06)" : "rgba(107,114,128,0.06)" }}
-              >
-                {trip.status === "completed" ? (
-                  <CheckRounded sx={{ fontSize: 18, color: "#1253FA" }} />
-                ) : (
-                  <CloseRounded sx={{ fontSize: 18, color: "#6B7280" }} />
-                )}
+              {/* A small map tile, tinted by how the trip ended, with the status on a white disc. */}
+              <div className="relative w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden" style={{ backgroundColor: "#ECECE8" }}>
+                <StreetHint angle={trip.angle} />
+                <div
+                  aria-hidden
+                  className="absolute inset-0"
+                  style={{ backgroundColor: trip.status === "completed" ? "rgba(18,83,250,0.30)" : "rgba(107,114,128,0.34)", mixBlendMode: "multiply" }}
+                />
+                <span className="relative w-6 h-6 rounded-full bg-white flex items-center justify-center" style={{ boxShadow: "0 1px 4px rgba(4,0,51,0.22)" }}>
+                  {trip.status === "completed" ? (
+                    <CheckRounded sx={{ fontSize: 14, color: "#1253FA" }} />
+                  ) : (
+                    <CloseRounded sx={{ fontSize: 14, color: "#6B7280" }} />
+                  )}
+                </span>
               </div>
               <div className="flex-1 min-w-0">
                 <p className="truncate" style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "13px", color: "#040033" }}>

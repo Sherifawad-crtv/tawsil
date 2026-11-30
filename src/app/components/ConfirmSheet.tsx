@@ -1,3 +1,4 @@
+import { haptic } from "../lib/haptics";
 import { useSheetExit } from "../lib/useSheetExit";
 /** Bottom-sheet "are you sure?" for hard-to-reverse actions - same shape as the contractor/driver apps' ConfirmSheet. */
 export default function ConfirmSheet({
@@ -39,7 +40,10 @@ export default function ConfirmSheet({
         </div>
         <div className="flex flex-col gap-2.5">
           <button
-            onClick={onConfirm}
+            onClick={() => {
+              haptic("warning");
+              onConfirm();
+            }}
             className="w-full rounded-2xl cursor-pointer active:scale-[0.97]"
             style={{ backgroundColor: "#DC2626", padding: "15px", border: "none", transition: "transform 0.2s ease" }}
           >

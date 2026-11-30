@@ -1,4 +1,5 @@
 import HomeRounded from "./icons/HomeRounded";
+import { haptic } from "../lib/haptics";
 import HomeRoundedBold from "./icons/HomeRoundedBold";
 import ReceiptLongRounded from "./icons/ReceiptLongRounded";
 import ReceiptLongRoundedBold from "./icons/ReceiptLongRoundedBold";
@@ -100,7 +101,10 @@ export default function BottomNav({ activeScreen, onNavigate }: BottomNavProps) 
           return (
             <button
               key={item.id}
-              onClick={() => onNavigate(item.id)}
+              onClick={() => {
+                if (!active) haptic("selection");
+                onNavigate(item.id);
+              }}
               aria-label={item.label}
               aria-current={active ? "page" : undefined}
               className="relative flex items-center justify-center cursor-pointer active:scale-95"

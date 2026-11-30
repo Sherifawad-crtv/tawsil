@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { haptic } from "../../lib/haptics";
 import { useNavigate } from "react-router";
 import ScreenHeader from "../../components/ScreenHeader";
 import { Button } from "../../components/Button";
@@ -26,7 +27,10 @@ export default function LanguageSettings() {
             return (
               <button
                 key={opt.value}
-                onClick={() => setSelected(opt.value)}
+                onClick={() => {
+                  if (!active) haptic("selection");
+                  setSelected(opt.value);
+                }}
                 className="w-full flex items-center gap-3.5 rounded-[22px] bg-white p-4 cursor-pointer active:scale-[0.99] transition-transform"
                 style={{
                   border: active ? "2px solid #1253FA" : "2px solid transparent",
@@ -54,6 +58,7 @@ export default function LanguageSettings() {
         <div className="mt-8">
           <Button
             onClick={() => {
+              haptic("success");
               setLanguage(selected);
               navigate("/account");
             }}

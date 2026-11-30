@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { haptic } from "../lib/haptics";
 import { useAuth } from "../lib/AuthContext";
 import { displayName, initialsOf } from "../lib/authTypes";
 import AddEmailModal from "./onboarding/AddEmailModal";
@@ -56,7 +57,10 @@ function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: b
     <button
       role="switch"
       aria-checked={checked}
-      onClick={() => onChange(!checked)}
+      onClick={() => {
+        haptic("selection");
+        onChange(!checked);
+      }}
       className="relative flex-shrink-0 cursor-pointer"
       style={{
         width: "46px",

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { haptic } from "../lib/haptics";
 import AccessTimeRounded from "./icons/AccessTimeRounded";
 import CalendarMonthRounded from "./icons/CalendarMonthRounded";
 import BoltRounded from "./icons/BoltRounded";
@@ -156,6 +157,7 @@ export function ScheduleModal({
   };
 
   const handleConfirm = () => {
+    haptic("light");
     setExiting(true);
     setEntered(false);
     setTimeout(() => onConfirm({ date: selectedDate, time: selectedTime }), 260);

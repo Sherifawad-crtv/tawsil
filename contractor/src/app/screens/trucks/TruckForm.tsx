@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { haptic } from "../../lib/haptics";
 import { useNavigate, useParams } from "react-router";
 import ScreenHeader from "../../components/ScreenHeader";
 import { TextField, SelectField } from "../../components/FormField";
@@ -31,6 +32,7 @@ export default function TruckForm({ mode }: { mode: "create" | "edit" }) {
   const canSubmit = plateNumber.trim() && typeKey && licenseExpiry;
 
   function handleSubmit() {
+    haptic("success");
     const [baseClass, config] = typeKey.split("|") as [TruckBaseClass, TruckConfig];
     if (mode === "edit" && existing) {
       updateTruck(existing.id, { plateNumber: plateNumber.trim(), baseClass, config, licenseExpiry });

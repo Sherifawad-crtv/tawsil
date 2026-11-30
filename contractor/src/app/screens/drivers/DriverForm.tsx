@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { haptic } from "../../lib/haptics";
 import { useNavigate, useParams } from "react-router";
 import ScreenHeader from "../../components/ScreenHeader";
 import { TextField } from "../../components/FormField";
@@ -31,6 +32,7 @@ export default function DriverForm({ mode }: { mode: "create" | "edit" }) {
   const canSubmit = name.trim() && email.trim() && phone.trim() && licenseNumber.trim() && licenseExpiry;
 
   function handleSubmit() {
+    haptic("success");
     if (mode === "edit" && existing) {
       updateDriver(existing.id, { name: name.trim(), email: email.trim(), phone: phone.trim(), licenseNumber: licenseNumber.trim(), licenseExpiry });
       navigate("/drivers", { replace: true });

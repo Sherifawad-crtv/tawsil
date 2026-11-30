@@ -22,6 +22,7 @@ import IosShareRounded from "./icons/IosShareRounded";
 import ReportProblemRounded from "./icons/ReportProblemRounded";
 import CloseRounded from "./icons/CloseRounded";
 import { useSheetExit } from "../lib/useSheetExit";
+import { haptic } from "../lib/haptics";
 import RefreshRounded from "./icons/RefreshRounded";
 import VerticalAlignTopRounded from "./icons/VerticalAlignTopRounded";
 
@@ -359,7 +360,10 @@ function CancelModal({ onClose, onConfirm }: { onClose: () => void; onConfirm: (
             <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "13px", color: "#040033" }}>Keep Order</span>
           </button>
           <button
-            onClick={() => close(onConfirm)}
+            onClick={() => {
+              haptic("warning");
+              close(onConfirm);
+            }}
             disabled={!matches}
             className="flex-1 rounded-2xl active:scale-[0.97] cursor-pointer disabled:cursor-not-allowed"
             style={{
@@ -407,6 +411,7 @@ function usePullToRefresh(onRefresh: () => Promise<void> | void) {
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const startY = useRef<number | null>(null);
+  const armed = useRef(false);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
 
   const onTouchStart = (e: React.TouchEvent) => {
@@ -415,15 +420,23 @@ function usePullToRefresh(onRefresh: () => Promise<void> | void) {
   const onTouchMove = (e: React.TouchEvent) => {
     if (startY.current == null) return;
     const dy = e.touches[0].clientY - startY.current;
-    if (dy > 0) setPull(Math.min(80, dy * 0.55));
+    if (dy > 0) {
+      const next = Math.min(80, dy * 0.55);
+      // One tick as the pull reaches the point where letting go will refresh.
+      if (next > 50 && !armed.current) haptic("selection");
+      armed.current = next > 50;
+      setPull(next);
+    }
   };
   const onTouchEnd = async () => {
     if (pull > 50) {
       setRefreshing(true);
       await onRefresh();
       setRefreshing(false);
+      haptic("success");
     }
     setPull(0);
+    armed.current = false;
     startY.current = null;
   };
   return { pull, refreshing, scrollerRef, onTouchStart, onTouchMove, onTouchEnd };

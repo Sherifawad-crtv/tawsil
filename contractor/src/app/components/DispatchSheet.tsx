@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { haptic } from "../lib/haptics";
 import { createPortal } from "react-dom";
 import CheckRounded from "./icons/CheckRounded";
 import ChevronLeftRounded from "./icons/ChevronLeftRounded";
@@ -97,6 +98,7 @@ export default function DispatchSheet({ order, onClose }: { order: Order; onClos
 
   function handleAssign() {
     if (!truckId || !driverId) return;
+    haptic("success");
     assignOrder(order.id, truckId, driverId);
     dismiss();
   }

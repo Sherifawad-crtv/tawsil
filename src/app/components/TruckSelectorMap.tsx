@@ -1,4 +1,5 @@
 import CheckRounded from "./icons/CheckRounded";
+import { haptic } from "../lib/haptics";
 import BookingTypeSelector from "./BookingTypeSelector";
 import type { BookingTypeState, BookingCategory } from "./BookingTypeSelector";
 import { INITIAL_BOOKING_STATE } from "./BookingTypeSelector";
@@ -421,11 +422,13 @@ export function TruckSelectorMap({ onBack, preset }: { onBack?: () => void; pres
     if (step < TOTAL_STEPS) {
       goTo(step + 1);
     } else if (isGuest) {
+      haptic("light");
       // Order's complete, but a guest hasn't registered yet - gate it here,
       // before live bidding opens and starts showing driver prices.
       setShowRegisterGate(true);
     } else {
       // Final step - open live bidding
+      haptic("light");
       setShowBidding(true);
     }
   };

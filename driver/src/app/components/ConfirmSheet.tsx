@@ -1,3 +1,4 @@
+import { haptic } from "../lib/haptics";
 import { useSheetExit } from "../lib/useSheetExit";
 import { Button } from "./Button";
 
@@ -38,7 +39,10 @@ export default function ConfirmSheet({
           <p className="mt-1.5" style={{ fontFamily: "'Courier Prime', monospace", fontSize: "12.5px", color: "#6B7280", lineHeight: 1.5 }}>{body}</p>
         </div>
         <div className="flex flex-col gap-2.5">
-          <Button variant="destructive" onClick={onConfirm}>{confirmLabel}</Button>
+          <Button variant="destructive" onClick={() => {
+              haptic("warning");
+              onConfirm();
+            }}>{confirmLabel}</Button>
           <Button variant="secondary" onClick={dismiss}>Cancel</Button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from "react-router";
+import { haptic } from "../lib/haptics";
 import HomeRounded from "./icons/HomeRounded";
 import { useDataStore } from "../lib/store";
 import { getPendingOrders } from "../lib/selectors";
@@ -86,7 +87,10 @@ export default function BottomTabBar() {
           return (
             <button
               key={tab.to}
-              onClick={() => navigate(tab.to)}
+              onClick={() => {
+                if (!active) haptic("selection");
+                navigate(tab.to);
+              }}
               aria-label={badge ? `${tab.label}, ${badge} pending` : tab.label}
               aria-current={active ? "page" : undefined}
               className="relative flex items-center justify-center cursor-pointer active:scale-95"

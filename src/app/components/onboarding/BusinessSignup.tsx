@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { haptic } from "../../lib/haptics";
 import ScreenShell from "./ScreenShell";
 import AuthTextField from "./AuthTextField";
 import FileUploadRow from "./FileUploadRow";
@@ -33,6 +34,7 @@ export default function BusinessSignup({ onBack, onComplete }: { onBack: () => v
   }
 
   function finish() {
+    haptic("success");
     signUpBusiness({
       businessName: form.businessName,
       phone: form.phone,

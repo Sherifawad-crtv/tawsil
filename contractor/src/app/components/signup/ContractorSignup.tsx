@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { haptic } from "../../lib/haptics";
 import ScreenShell from "../ScreenShell";
 import AuthTextField from "./AuthTextField";
 import OtpInput from "./OtpInput";
@@ -60,13 +61,16 @@ export default function ContractorSignup({ onBack, onComplete }: { onBack: () =>
     // No SMS backend in this app - the "sent" code is a fixed constant, as in the client app.
     if (code !== MOCK_OTP) {
       setCodeError(`That code didn't match - try ${MOCK_OTP} (this is a demo, no SMS is actually sent).`);
+      haptic("error");
       return;
     }
     setCodeError("");
+    haptic("success");
     setStep(3);
   }
 
   function finish() {
+    haptic("success");
     onComplete({
       fullName: `${form.firstName.trim()} ${form.lastName.trim()}`,
       companyName: form.companyName.trim(),

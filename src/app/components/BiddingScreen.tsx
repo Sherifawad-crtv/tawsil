@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { haptic } from "../lib/haptics";
 import ArrowBackIosNewRounded from "./icons/ArrowBackIosNewRounded";
 import StarRounded from "./icons/StarRounded";
 import LocalShippingRounded from "./icons/LocalShippingRounded";
@@ -195,7 +196,10 @@ export default function BiddingScreen({
                   role="switch"
                   aria-checked={autoAccept}
                   aria-label="Auto-accept"
-                  onClick={() => setAutoAccept((v) => !v)}
+                  onClick={() => {
+                    haptic("selection");
+                    setAutoAccept((v) => !v);
+                  }}
                   className="relative flex-shrink-0 cursor-pointer"
                   style={{ width: "48px", height: "28px", borderRadius: "14px", border: "none", backgroundColor: autoAccept ? "#1253FA" : "#D8D9D4", transition: "background-color 0.2s ease" }}
                 >
@@ -472,7 +476,10 @@ function OfferCard({
 
       {/* Accept button */}
       <button
-        onClick={onAccept}
+        onClick={() => {
+          haptic("success");
+          onAccept();
+        }}
         className="w-full mt-3 rounded-xl flex items-center justify-center active:scale-[0.97] cursor-pointer"
         style={{
           backgroundColor: isCheapest ? "#1253FA" : "#040033",
@@ -583,7 +590,10 @@ function CounterOfferModal({
         </div>
 
         <button
-          onClick={() => onConfirm(val)}
+          onClick={() => {
+            haptic("light");
+            onConfirm(val);
+          }}
           className="w-full rounded-2xl active:scale-[0.97] cursor-pointer"
           style={{
             backgroundColor: "#1253FA",

@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from "react-router";
+import { haptic } from "../../lib/haptics";
 import ArrowBackIosNewRounded from "../../components/icons/ArrowBackIosNewRounded";
 import PhoneRounded from "../../components/icons/PhoneRounded";
 import PhotoCameraRounded from "../../components/icons/PhotoCameraRounded";
@@ -227,7 +228,10 @@ function FileRow({ label, available, onCapture }: { label: string; available: bo
         </span>
       ) : (
         <button
-          onClick={onCapture}
+          onClick={() => {
+            haptic("success");
+            onCapture();
+          }}
           className="flex items-center gap-1.5 rounded-full pl-2.5 pr-3 py-1.5 cursor-pointer active:scale-95 transition-transform"
           style={{ backgroundColor: "#EAF0FE", border: "none" }}
         >

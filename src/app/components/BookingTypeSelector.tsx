@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { haptic } from "../lib/haptics";
 import BoltRounded from "./icons/BoltRounded";
 import DateRangeRounded from "./icons/DateRangeRounded";
 import AccessTimeRounded from "./icons/AccessTimeRounded";
@@ -124,9 +125,24 @@ export default function BookingTypeSelector({ state, onChange, onOpenScheduleMod
     <div className="flex flex-col gap-4 w-full">
       {/* ── Category Tabs: On-Demand / Rental ── */}
       <div
-        className="flex rounded-2xl p-1"
+        className="relative flex rounded-2xl p-1"
         style={{ backgroundColor: "#F0F0EE" }}
       >
+        {/* The white pill slides to the chosen category instead of jumping. */}
+        <div
+          aria-hidden
+          className="absolute rounded-xl"
+          style={{
+            top: 4,
+            bottom: 4,
+            left: 4,
+            width: "calc((100% - 8px) / 2)",
+            backgroundColor: "white",
+            boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
+            transform: `translateX(${state.category === "rental" ? 100 : 0}%)`,
+            transition: "transform 380ms var(--spring)",
+          }}
+        />
         {([
           { id: "on-demand" as const, label: "On-Demand", icon: OnDemandIcon },
           { id: "rental" as const, label: "Rental", icon: RentalIcon },
@@ -135,12 +151,12 @@ export default function BookingTypeSelector({ state, onChange, onOpenScheduleMod
           return (
             <button
               key={id}
-              onClick={() => update({ category: id })}
-              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl cursor-pointer transition-all duration-300"
-              style={{
-                backgroundColor: active ? "white" : "transparent",
-                boxShadow: active ? "0 2px 10px rgba(0,0,0,0.08)" : "none",
+              onClick={() => {
+                if (!active) haptic("selection");
+                update({ category: id });
               }}
+              className="relative flex-1 flex items-center justify-center gap-2 py-3 rounded-xl cursor-pointer"
+              style={{ backgroundColor: "transparent" }}
             >
               <Icon active={active} />
               <span

@@ -1,3 +1,5 @@
+import { haptic } from "../lib/haptics";
+
 /** Pill tabs with a count on each, same as the client app's Activity tabs. */
 export default function SegmentedControl<T extends string>({
   value,
@@ -11,7 +13,22 @@ export default function SegmentedControl<T extends string>({
   ariaLabel: string;
 }) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className="flex rounded-2xl p-1" style={{ backgroundColor: "#E8E8E5" }}>
+    <div role="tablist" aria-label={ariaLabel} className="relative flex rounded-2xl p-1" style={{ backgroundColor: "#E8E8E5" }}>
+      {/* The white pill slides to the chosen option instead of jumping. */}
+      <div
+        aria-hidden
+        className="absolute rounded-xl"
+        style={{
+          top: 4,
+          bottom: 4,
+          left: 4,
+          width: `calc((100% - 8px) / ${options.length})`,
+          backgroundColor: "white",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+          transform: `translateX(${Math.max(0, options.findIndex((o) => o.value === value)) * 100}%)`,
+          transition: "transform 380ms var(--spring)",
+        }}
+      />
       {options.map((opt) => {
         const active = opt.value === value;
         return (
@@ -19,13 +36,12 @@ export default function SegmentedControl<T extends string>({
             key={opt.value}
             role="tab"
             aria-selected={active}
-            onClick={() => onChange(opt.value)}
-            className="flex-1 py-2.5 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-all"
-            style={{
-              backgroundColor: active ? "white" : "transparent",
-              boxShadow: active ? "0 2px 8px rgba(0,0,0,0.06)" : "none",
-              border: "none",
+            onClick={() => {
+              if (!active) haptic("selection");
+              onChange(opt.value);
             }}
+            className="relative flex-1 py-2.5 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+            style={{ backgroundColor: "transparent", border: "none" }}
           >
             <span
               style={{

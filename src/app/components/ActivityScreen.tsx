@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { haptic } from "../lib/haptics";
 import CalendarMonthRounded from "./icons/CalendarMonthRounded";
 import AccessTimeRounded from "./icons/AccessTimeRounded";
 import ReplayRounded from "./icons/ReplayRounded";
@@ -217,9 +218,24 @@ export default function ActivityScreen() {
 
         {/* ── Tabs ── */}
         <div
-          className="flex rounded-2xl p-1 mb-6"
+          className="relative flex rounded-2xl p-1 mb-6"
           style={{ backgroundColor: "#E8E8E5" }}
         >
+          {/* The white pill slides to the chosen tab instead of jumping. */}
+          <div
+            aria-hidden
+            className="absolute rounded-xl"
+            style={{
+              top: 4,
+              bottom: 4,
+              left: 4,
+              width: `calc((100% - 8px) / ${TABS.length})`,
+              backgroundColor: "white",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+              transform: `translateX(${Math.max(0, TABS.findIndex((t) => t.id === activeTab)) * 100}%)`,
+              transition: "transform 380ms var(--spring)",
+            }}
+          />
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             const count = TRIPS.filter((t) => {
@@ -230,13 +246,12 @@ export default function ActivityScreen() {
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className="flex-1 py-2.5 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-all"
-                style={{
-                  backgroundColor: isActive ? "white" : "transparent",
-                  boxShadow: isActive ? "0 2px 8px rgba(0,0,0,0.06)" : "none",
-                  border: "none",
+                onClick={() => {
+                  if (!isActive) haptic("selection");
+                  setActiveTab(tab.id);
                 }}
+                className="relative flex-1 py-2.5 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                style={{ backgroundColor: "transparent", border: "none" }}
               >
                 <span
                   style={{

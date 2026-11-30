@@ -267,7 +267,7 @@ export default function IntroWalkthrough({
   useEffect(() => {
     const t = window.setTimeout(() => travel(stopsRef.current[0] ?? 0, 0, ENTER_MS), 200);
     // The arrow reaching the first stop.
-    const tick = window.setTimeout(() => haptic("step"), 200 + ENTER_MS - 60);
+    const tick = window.setTimeout(() => haptic("light"), 200 + ENTER_MS - 60);
     return () => {
       clearTimeout(t);
       clearTimeout(tick);
@@ -290,9 +290,9 @@ export default function IntroWalkthrough({
     if (n === count - 1) {
       later(arrive, reduced.current ? 0 : TRAVEL_MS - 80);
       // The pin pops just after the arrow lands, so the double tap goes with it.
-      later(() => haptic("arrive"), reduced.current ? 0 : TRAVEL_MS + 120);
+      later(() => haptic("success"), reduced.current ? 0 : TRAVEL_MS + 120);
     } else {
-      later(() => haptic("step"), reduced.current ? 0 : TRAVEL_MS - 60);
+      later(() => haptic("light"), reduced.current ? 0 : TRAVEL_MS - 60);
     }
   }
 

@@ -7,6 +7,7 @@ import LogoutRounded from "../../components/icons/LogoutRounded";
 import ScreenHeader from "../../components/ScreenHeader";
 import SectionLabel from "../../components/SectionLabel";
 import AccountRow from "../../components/AccountRow";
+import HapticsRow from "../../components/HapticsRow";
 import ConfirmSheet from "../../components/ConfirmSheet";
 import { useDataStore } from "../../lib/store";
 import { logOut } from "../../lib/session";
@@ -37,6 +38,8 @@ export default function AccountList() {
             description={language === "ar" ? "العربية" : "English"}
             onClick={() => navigate("/account/language")}
           />
+          {divider}
+          <HapticsRow />
           {divider}
           <AccountRow
             icon={<HelpOutlineRounded sx={{ fontSize: 19, color: "#1253FA" }} />}

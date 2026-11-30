@@ -3,6 +3,7 @@ import { useAuth } from "../lib/AuthContext";
 import { displayName, initialsOf } from "../lib/authTypes";
 import AddEmailModal from "./onboarding/AddEmailModal";
 import IndividualSignup from "./onboarding/IndividualSignup";
+import HapticsRow from "./HapticsRow";
 import ConfirmSheet from "./ConfirmSheet";
 import { PrimaryButton, GhostButton } from "./onboarding/StepChrome";
 import NotificationsRounded from "./icons/NotificationsRounded";
@@ -257,6 +258,8 @@ export default function ProfileScreen() {
               </div>
             </div>
           ))}
+          <div style={{ height: "1px", backgroundColor: "#F0F0EE", margin: "0 20px" }} />
+          <HapticsRow />
         </div>
 
         {/* ── Menu Items ── */}

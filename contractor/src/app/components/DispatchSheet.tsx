@@ -7,6 +7,7 @@ import SearchField from "./SearchField";
 import { Button } from "./Button";
 import IconButton from "./IconButton";
 import { useDataStore } from "../lib/store";
+import { useSheetExit } from "../lib/useSheetExit";
 import { dispatchableTrucks, dispatchableDrivers } from "../lib/selectors";
 import { truckTypeLabel } from "../lib/constants";
 import { VEHICLE_TILE_IMAGES } from "../lib/truckImages";
@@ -72,6 +73,8 @@ function DriverRow({ driver, selected, onSelect }: { driver: Driver; selected: b
 /** Two-step dispatch sheet for an unassigned order: pick a vehicle, then a driver. */
 export default function DispatchSheet({ order, onClose }: { order: Order; onClose: () => void }) {
   const { trucks, drivers, orders, assignOrder } = useDataStore();
+  const { closing, close } = useSheetExit();
+  const dismiss = () => close(onClose);
   const [step, setStep] = useState<"vehicle" | "driver">("vehicle");
   const [truckQuery, setTruckQuery] = useState("");
   const [driverQuery, setDriverQuery] = useState("");
@@ -95,18 +98,18 @@ export default function DispatchSheet({ order, onClose }: { order: Order; onClos
   function handleAssign() {
     if (!truckId || !driverId) return;
     assignOrder(order.id, truckId, driverId);
-    onClose();
+    dismiss();
   }
 
   // Portaled to <body>: inside TripCard's scaled press state, a fixed sheet would anchor to the card instead of the screen.
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center"
+      className={`fixed inset-0 z-50 flex items-end justify-center ${closing ? "mo-backdrop-out" : "mo-backdrop-in"}`}
       style={{ backgroundColor: "rgba(4,0,51,0.5)", backdropFilter: "blur(8px)" }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) dismiss(); }}
     >
       <div
-        className="relative w-full max-w-lg flex flex-col"
+        className={`relative w-full max-w-lg flex flex-col ${closing ? "mo-sheet-out" : "mo-sheet-in"}`}
         style={{
           backgroundColor: "#F5F5F3",
           borderRadius: "28px 28px 0 0",
@@ -134,7 +137,7 @@ export default function DispatchSheet({ order, onClose }: { order: Order; onClos
               </p>
             </div>
           </div>
-          <IconButton label="Close" onClick={onClose}>
+          <IconButton label="Close" onClick={dismiss}>
             <CloseRounded sx={{ fontSize: 17, color: "#040033" }} />
           </IconButton>
         </div>

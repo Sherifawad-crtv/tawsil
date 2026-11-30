@@ -21,6 +21,7 @@ import VerifiedRounded from "./icons/VerifiedRounded";
 import IosShareRounded from "./icons/IosShareRounded";
 import ReportProblemRounded from "./icons/ReportProblemRounded";
 import CloseRounded from "./icons/CloseRounded";
+import { useSheetExit } from "../lib/useSheetExit";
 import RefreshRounded from "./icons/RefreshRounded";
 import VerticalAlignTopRounded from "./icons/VerticalAlignTopRounded";
 
@@ -305,23 +306,25 @@ function WaypointRow({ idx, type, status, name, address, addrLang, contact }: {
 /* ─────────── Cancel modal (typed confirm) ─────────── */
 function CancelModal({ onClose, onConfirm }: { onClose: () => void; onConfirm: () => void }) {
   const [val, setVal] = useState("");
+  const { closing, close } = useSheetExit();
+  const dismiss = () => close(onClose);
   const matches = val.trim() === ORDER.id;
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center"
+      className={`fixed inset-0 z-[70] flex items-end justify-center ${closing ? "mo-backdrop-out" : "mo-backdrop-in"}`}
       style={{ backgroundColor: "rgba(4,0,51,0.55)", backdropFilter: "blur(8px)" }}
-      onClick={onClose}
+      onClick={dismiss}
     >
       <div
-        className="w-full rounded-t-3xl p-6"
-        style={{ backgroundColor: "#F5F5F3", animation: "slideIn 0.4s cubic-bezier(0.16,1,0.3,1)" }}
+        className={`w-full rounded-t-3xl p-6 ${closing ? "mo-sheet-out" : "mo-sheet-in"}`}
+        style={{ backgroundColor: "#F5F5F3" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between mb-3">
           <div className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{ backgroundColor: "rgba(220,38,38,0.1)" }}>
             <ReportProblemRounded sx={{ fontSize: 22, color: "#DC2626" }} />
           </div>
-          <button onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer" style={{ backgroundColor: "white", border: "none" }}>
+          <button onClick={dismiss} aria-label="Close" className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer" style={{ backgroundColor: "white", border: "none" }}>
             <CloseRounded sx={{ fontSize: 16, color: "#040033" }} />
           </button>
         </div>
@@ -352,11 +355,11 @@ function CancelModal({ onClose, onConfirm }: { onClose: () => void; onConfirm: (
           }}
         />
         <div className="flex gap-2 mt-4">
-          <button onClick={onClose} className="flex-1 rounded-2xl active:scale-[0.97] cursor-pointer" style={{ backgroundColor: "white", border: "1px solid #E8E8E5", padding: "14px" }}>
+          <button onClick={dismiss} className="flex-1 rounded-2xl active:scale-[0.97] cursor-pointer" style={{ backgroundColor: "white", border: "1px solid #E8E8E5", padding: "14px" }}>
             <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "13px", color: "#040033" }}>Keep Order</span>
           </button>
           <button
-            onClick={onConfirm}
+            onClick={() => close(onConfirm)}
             disabled={!matches}
             className="flex-1 rounded-2xl active:scale-[0.97] cursor-pointer disabled:cursor-not-allowed"
             style={{

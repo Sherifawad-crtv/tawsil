@@ -1,5 +1,5 @@
 import "../styles/fonts.css";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TruckSelectorMap, type BookingPreset } from "./components/TruckSelectorMap";
 import BottomNav from "./components/BottomNav";
 import type { NavScreen } from "./components/BottomNav";
@@ -9,6 +9,7 @@ import InsightsScreen from "./components/InsightsScreen";
 import ProfileScreen from "./components/ProfileScreen";
 import OrderDetailsScreen from "./components/OrderDetailsScreen";
 import MobileOnlyGate from "./components/MobileOnlyGate";
+import TransitionHost, { type TransitionKind } from "./components/TransitionHost";
 import OnboardingFlow from "./components/onboarding/OnboardingFlow";
 import AddEmailModal from "./components/onboarding/AddEmailModal";
 import { useIsMobileViewport } from "./hooks/useIsMobileViewport";
@@ -16,6 +17,15 @@ import { useAuth } from "./lib/AuthContext";
 
 export default function App() {
   const [screen, setScreen] = useState<NavScreen | "booking" | "order-details">("home");
+  // The four tabs are one view (switching tabs is instant, like iOS). Order details is pushed on top of
+  // them, and the booking flow rises from the bottom as a full-screen sheet.
+  const view = screen === "booking" ? "booking" : screen === "order-details" ? "order-details" : "tabs";
+  const prevView = useRef(view);
+  let kind: TransitionKind = "none";
+  if (view !== prevView.current) kind = view === "booking" ? "modal" : prevView.current === "booking" ? "dismiss" : view === "order-details" ? "push" : "pop";
+  useEffect(() => {
+    prevView.current = view;
+  }, [view]);
   const [showEmailPrompt, setShowEmailPrompt] = useState(false);
   const [emailPromptDismissed, setEmailPromptDismissed] = useState(false);
   const isMobileViewport = useIsMobileViewport();
@@ -51,6 +61,7 @@ export default function App() {
   }
 
   return (
+    <TransitionHost viewKey={view} kind={kind}>
     <div className="min-h-screen w-full relative" style={{ backgroundColor: "#F5F5F3" }}>
       {/* Screens */}
       {screen === "home" && (
@@ -91,5 +102,6 @@ export default function App() {
         />
       )}
     </div>
+    </TransitionHost>
   );
 }

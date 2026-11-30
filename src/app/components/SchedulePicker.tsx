@@ -152,13 +152,13 @@ export function ScheduleModal({
   const handleClose = () => {
     setExiting(true);
     setEntered(false);
-    setTimeout(() => onClose(), 350);
+    setTimeout(() => onClose(), 260);
   };
 
   const handleConfirm = () => {
     setExiting(true);
     setEntered(false);
-    setTimeout(() => onConfirm({ date: selectedDate, time: selectedTime }), 300);
+    setTimeout(() => onConfirm({ date: selectedDate, time: selectedTime }), 260);
   };
 
   const daysInMonth = getDaysInMonth(viewYear, viewMonth);
@@ -199,7 +199,7 @@ export function ScheduleModal({
       style={{
         backgroundColor: entered ? "rgba(4,0,51,0.5)" : "rgba(4,0,51,0)",
         backdropFilter: entered ? "blur(8px)" : "blur(0px)",
-        transition: "background-color 0.4s cubic-bezier(0.16,1,0.3,1), backdrop-filter 0.4s ease-out",
+        transition: entered ? "background-color 0.26s ease-out, backdrop-filter 0.26s ease-out" : "background-color 0.24s ease-in, backdrop-filter 0.24s ease-in",
       }}
       onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
     >
@@ -212,7 +212,7 @@ export function ScheduleModal({
           overflow: "hidden",
           transform: entered ? "translateY(0)" : "translateY(100%)",
           opacity: entered ? 1 : 0,
-          transition: "transform 0.5s cubic-bezier(0.16,1,0.3,1), opacity 0.4s ease-out",
+          transition: entered ? "transform 420ms var(--spring), opacity 0.2s ease-out" : "transform 240ms var(--ease-in), opacity 0.24s ease-in",
         }}
       >
         {/* Header */}

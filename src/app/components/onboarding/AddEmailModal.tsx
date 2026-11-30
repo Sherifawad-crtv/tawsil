@@ -3,6 +3,7 @@ import MailOutlineRounded from "../icons/MailOutlineRounded";
 import AuthTextField from "./AuthTextField";
 import { PrimaryButton, GhostButton } from "./StepChrome";
 import { useKeyboardInset } from "../../hooks/useKeyboardInset";
+import { useSheetExit } from "../../lib/useSheetExit";
 
 /**
  * The one thing individual signup skips - asked once, right before the
@@ -11,15 +12,16 @@ import { useKeyboardInset } from "../../hooks/useKeyboardInset";
 export default function AddEmailModal({ onSave, onSkip }: { onSave: (email: string) => void; onSkip: () => void }) {
   const [email, setEmail] = useState("");
   const keyboardInset = useKeyboardInset();
+  const { closing, close } = useSheetExit();
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center"
+      className={`fixed inset-0 z-50 flex items-end justify-center ${closing ? "mo-backdrop-out" : "mo-backdrop-in"}`}
       style={{ backgroundColor: "rgba(4,0,51,0.5)", backdropFilter: "blur(8px)" }}
-      onClick={(e) => { if (e.target === e.currentTarget) onSkip(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) close(onSkip); }}
     >
       <div
-        className="w-full max-w-lg flex flex-col px-5 pt-6"
+        className={`w-full max-w-lg flex flex-col px-5 pt-6 ${closing ? "mo-sheet-out" : "mo-sheet-in"}`}
         style={{
           backgroundColor: "#F5F5F3",
           borderRadius: "24px 24px 0 0",
@@ -55,8 +57,8 @@ export default function AddEmailModal({ onSave, onSkip }: { onSave: (email: stri
           />
         </div>
 
-        <PrimaryButton label="Save & Continue" onClick={() => onSave(email)} disabled={!email.includes("@")} />
-        <GhostButton label="Skip for now" onClick={onSkip} />
+        <PrimaryButton label="Save & Continue" onClick={() => close(() => onSave(email))} disabled={!email.includes("@")} />
+        <GhostButton label="Skip for now" onClick={() => close(onSkip)} />
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useSheetExit } from "../lib/useSheetExit";
 import { Button } from "./Button";
 
 /** Bottom-sheet "are you sure?" for hard-to-undo actions. */
@@ -14,14 +15,16 @@ export default function ConfirmSheet({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { closing, close } = useSheetExit();
+  const dismiss = () => close(onCancel);
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center"
+      className={`fixed inset-0 z-[70] flex items-end justify-center ${closing ? "mo-backdrop-out" : "mo-backdrop-in"}`}
       style={{ backgroundColor: "rgba(4,0,51,0.4)", backdropFilter: "blur(6px)" }}
-      onClick={onCancel}
+      onClick={dismiss}
     >
       <div
-        className="relative w-full max-w-lg rounded-t-[28px] p-5 flex flex-col gap-4"
+        className={`relative w-full max-w-lg rounded-t-[28px] p-5 flex flex-col gap-4 ${closing ? "mo-sheet-out" : "mo-sheet-in"}`}
         style={{ backgroundColor: "white", paddingBottom: "max(calc(env(safe-area-inset-bottom, 16px) + 16px), 32px)" }}
         onClick={(e) => e.stopPropagation()}
         role="alertdialog"
@@ -36,7 +39,7 @@ export default function ConfirmSheet({
         </div>
         <div className="flex flex-col gap-2.5">
           <Button variant="destructive" onClick={onConfirm}>{confirmLabel}</Button>
-          <Button variant="secondary" onClick={onCancel}>Cancel</Button>
+          <Button variant="secondary" onClick={dismiss}>Cancel</Button>
         </div>
       </div>
     </div>

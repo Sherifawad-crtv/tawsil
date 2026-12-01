@@ -14,6 +14,11 @@ export function getPendingOrders(orders: Order[]) {
   return orders.filter((o) => o.status === "Assigned").sort((a, b) => assignedAt(a) - assignedAt(b));
 }
 
+/** Assigned orders the driver has not yet accepted or declined - the ones the new-order popup is about. */
+export function getAwaitingResponse(orders: Order[]) {
+  return getPendingOrders(orders).filter((o) => !o.accepted);
+}
+
 /** Earliest pickup first - the trip that's been underway longest surfaces first. */
 export function getActiveOrders(orders: Order[]) {
   return orders

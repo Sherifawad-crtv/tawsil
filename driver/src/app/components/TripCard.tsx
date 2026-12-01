@@ -6,6 +6,7 @@ import StatusBadge from "./StatusBadge";
 import { formatDate, formatTime } from "../lib/format";
 import { truckTypeLabel } from "../lib/constants";
 import type { Order, OrderStatus } from "../lib/types";
+import { useOffers } from "../lib/offers";
 
 /** Same trip-lifecycle bar as the client and contractor apps. */
 const TRIP_PROGRESS: Partial<Record<OrderStatus, { pct: number; label: string }>> = {
@@ -18,7 +19,10 @@ const TRIP_PROGRESS: Partial<Record<OrderStatus, { pct: number; label: string }>
 /** Same route dot-timeline + meta-chip grammar as the client and contractor apps' trip cards. Every section is always drawn at a fixed height, so all cards are the same size. */
 export default function TripCard({ order }: { order: Order }) {
   const navigate = useNavigate();
+  const { openOffer } = useOffers();
   const pending = order.status === "Assigned";
+  // An assigned order the driver has not answered yet opens the accept / decline popup instead of the details.
+  const awaiting = pending && !order.accepted;
   const stage = TRIP_PROGRESS[order.status];
 
   const pickup = order.waypoints[0];
@@ -27,7 +31,7 @@ export default function TripCard({ order }: { order: Order }) {
 
   return (
     <button
-      onClick={() => navigate(`/orders/${order.id}`)}
+      onClick={() => (awaiting ? openOffer(order.id) : navigate(`/orders/${order.id}`))}
       className="w-full text-left rounded-[20px] overflow-hidden bg-white cursor-pointer active:scale-[0.99] transition-transform"
       
     >
@@ -120,7 +124,7 @@ export default function TripCard({ order }: { order: Order }) {
           style={{ backgroundColor: "#1253FA" }}
         >
           <span style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: "13px", color: "white" }}>
-            {pending ? "View & Respond" : "Continue Trip"}
+            {awaiting ? "View & Respond" : pending ? "View Order" : "Continue Trip"}
           </span>
           <ChevronRightRounded sx={{ fontSize: 16, color: "white" }} />
         </div>

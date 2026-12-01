@@ -2,6 +2,7 @@ import "../styles/fonts.css";
 import { useEffect, useRef, useState } from "react";
 import { Routes, Route, Navigate, useLocation, useNavigationType } from "react-router";
 import { DataStoreProvider } from "./lib/store";
+import { OfferProvider } from "./lib/offers";
 import { useIsMobileViewport } from "./hooks/useIsMobileViewport";
 import MobileOnlyGate from "./components/MobileOnlyGate";
 import TabLayout from "./layout/TabLayout";
@@ -111,7 +112,9 @@ export default function App() {
 
   return (
     <DataStoreProvider>
-      <AppRoutes />
+      <OfferProvider>
+        <AppRoutes />
+      </OfferProvider>
     </DataStoreProvider>
   );
 }

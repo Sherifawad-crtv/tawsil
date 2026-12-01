@@ -12,6 +12,8 @@ import { STATUS_STYLE } from "../../components/StatusBadge";
 import StatusStepper from "../../components/StatusStepper";
 import CollapsibleSection from "../../components/CollapsibleSection";
 import { useDataStore } from "../../lib/store";
+import { useOffers } from "../../lib/offers";
+import { Button } from "../../components/Button";
 import { byId } from "../../lib/selectors";
 import { formatDateTime } from "../../lib/format";
 import { truckTypeLabel } from "../../lib/constants";
@@ -25,6 +27,7 @@ export default function OrderDetails() {
   const navigate = useNavigate();
   const { orderId } = useParams();
   const { orders, profile, captureFile } = useDataStore();
+  const { openOffer } = useOffers();
   const order = byId(orders, orderId);
 
   if (!order) {
@@ -161,6 +164,18 @@ export default function OrderDetails() {
           <Timeline order={order} />
         </CollapsibleSection>
       </div>
+
+      {/* An order still waiting for an answer keeps its Accept / Decline one tap away */}
+      {order.status === "Assigned" && !order.accepted && (
+        <div
+          className="fixed left-0 right-0 bottom-0 z-30 flex justify-center px-4 pt-3"
+          style={{ background: "linear-gradient(to top, #FFFFFF 70%, rgba(255,255,255,0))", paddingBottom: "max(calc(env(safe-area-inset-bottom, 16px) + 8px), 20px)" }}
+        >
+          <div className="w-full max-w-lg">
+            <Button onClick={() => openOffer(order.id)}>Respond to this order</Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -48,6 +48,8 @@ export interface Order {
   pickupAt: string;
   waypoints: Waypoint[];
   podRequired: boolean;
+  /** An Assigned order waits for the driver to accept or decline it; accepting sets this. */
+  accepted?: boolean;
   clientName: string;
   clientPhone?: string;
   files: TripFiles;

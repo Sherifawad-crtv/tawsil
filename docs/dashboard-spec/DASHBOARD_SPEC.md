@@ -27,7 +27,7 @@ Its sibling, the **client app**, is a different product (a mobile-only phone app
 - All screenshots come from a working prototype in a browser. Desktop shots are **1440 × 900** at 1× density unless the file name says otherwise (`RW-…` files are other sizes — section 1.4). Tall pages are captured full-length where the file name ends in `-full`.
 - Screenshots are **the visual source of truth**. Where this text and a screenshot disagree on spacing, colour or proportion, the screenshot wins; where they disagree on *behaviour*, the text wins.
 - The prototype uses **sample data and no server** (874 orders, 12 clients, 6 contractors, 33 drivers, 42 vehicles, 4 monthly contracts). Every number in this document is sample data (section 8). Your build can keep it or connect services; the behaviour must not change.
-- **Maps.** The prototype uses a map service. In the screenshots taken for this document the **order-detail map shows the fallback "Map unavailable" panel** because the map service could not be reached from the capture environment. The *intended* map (route line, numbered pins, live vehicle dot) is described in 3.5 and 9.4; the Home "Coverage" heat-map (`HM-operations-top`) shows a live map.
+- **Maps.** The prototype uses a map service. In the screenshots taken for this document **every map shows the fallback "Map unavailable" panel** because no map key was available in the capture environment. The *intended* map (route line, numbered pins, live vehicle dot) is described in 3.5 and 9.4; the Home "Coverage" heat-map (`HM-operations-top`) also shows the fallback in these screenshots — its heat layer and pickup dots are described in 3.5 and 9.1.
 - A few screenshots are tall pages shrunk to fit the sheet — open the file for full size.
 
 ### 0.4 Status words used
@@ -57,8 +57,8 @@ Sales, Supply (allocation), Operations (follow-up), Admin and Executive staff, o
 
 | Width | Layout |
 |---|---|
-| **≥ 768 px** (tablet-landscape, laptop, desktop, large desktop) | Floating **sidebar** (256 px wide) on the left, always visible, sticky; a **header** row above the content (right-aligned role switcher); content fills the remaining width. 12 px outer gap around everything on the grey canvas. |
-| **< 768 px** (phones, small tablets portrait) | No permanent sidebar. A **top bar** (56 px, white, bottom border) with a **menu button** at the left and the role switcher at the right. The sidebar becomes a **drawer** that slides in over the content with a dimmed scrim. Content gets 14 px side padding. |
+| **≥ 768 px** (tablet-landscape, laptop, desktop, large desktop) | Floating **sidebar** (256 px wide) on the left, always visible, sticky; content fills the remaining width (there is **no header row** on these widths — the page starts at the top, level with the sidebar). 12 px outer gap around everything on the grey canvas. |
+| **< 768 px** (phones, small tablets portrait) | No permanent sidebar. A **top bar** (56 px, white, bottom border) holding only the **menu button** at the left. The sidebar becomes a **drawer** that slides in over the content with a dimmed scrim. Content gets 14 px side padding. |
 
 - **The content area is fluid.** It has **no maximum width**: on very wide screens tables and charts simply get wider so they stay aligned with the sidebar and the header. (An earlier centred max-width layout made content drift away from the sidebar; do not reintroduce it.)
 - Grids of cards (metric tiles, chart pairs) reflow: 4-up on wide screens, 2-up on medium, 1-up on narrow.
@@ -109,33 +109,60 @@ Sales creates an order  →  Supply allocates the pending queue (assigns contrac
 Executive: looks at everything, changes nothing.
 ```
 
-### 2.2 The five roles (a role switcher stands in for sign-in)
+### 2.2 Roles and permissions (who sees and does what)
 
-There is **no login** in the prototype: a **"Viewing as: <Role>"** dropdown at the top-right previews each role (`S01-role-switcher-open`). In your build, the role comes from the signed-in person's account; keep the switcher only as a demo/QA tool (hidden in production).
+**A person's role comes from their signed-in account — nothing on screen lets them change it.** There is **no role dropdown, no "viewing as" control and no persona switch anywhere in the interface.** Each account carries exactly one role; the role scopes every list, every number, every insight tile and every button. The signed-in person's **name and role** are shown in the sidebar's account card (for example "Ahmed Khan — Sales · ahmed@tawsil.com").
 
-| Role | Lands on | Sidebar | Orders list shows | Can do |
-|---|---|---|---|---|
-| **Sales** | Home | Home, Orders, Contractors, Clients, Resources, Monthly Orders, Settings | **All** orders | Create orders and monthly orders, edit/cancel non-final orders, add clients/contractors, edit own profile. **Cannot assign drivers.** |
-| **Supply** | Home | same as Sales | **Pending only** (the allocation queue) | **Assign drivers / vehicles**, edit/cancel non-final orders. Cannot create orders. |
-| **Operations** | Home | same as Sales | **Assigned + In Progress only** | Follow up on moving orders; act on missing proof-of-delivery and monthly renewals. Cannot create or assign. |
-| **Admin** | **Command Center** | Command Center + all of the above | **All** | Everything: create, assign, edit, cancel, rate card, invite team members. |
-| **Executive** | **Command Center** | Command Center + all of the above | **All** | **Read-only.** Sees everything; no edit, cancel, assign, create or add buttons anywhere (the row menu shows only "View order"). |
+> **Demo / QA aid only.** The prototype has no real sign-in, so its sample account is a *Sales* user, and opening any page with `?role=Supply` (or `Operations`, `Admin`, `Executive`) in the address bar previews another persona for that browser tab. This exists purely so reviewers can inspect each persona. **Do not build any visible control for it, and remove it when real sign-in exists.** Every role screenshot in this document is the same app opened as the named role.
+
+**The five roles — who they are and what each cares about**
+
+| Role | The person | Lands on | Sidebar | Orders list scope | Top-of-list insights focus on |
+|---|---|---|---|---|---|
+| **Sales** | Account managers who bring in and edit client business | Home | Home, Orders, Contractors, Clients, Resources, Monthly Orders, Settings | **All orders** | Their accounts, active clients, revenue and contract value, contracts ending soon |
+| **Supply** | The allocation desk that matches orders to contractors, drivers and vehicles | Home | same as Sales | **Pending only** (the allocation queue) | What can be allocated now: pending and unassigned orders, waits, free drivers and vehicles, contractors with capacity |
+| **Operations** | The follow-up desk for orders already moving | Home | same as Sales | **Assigned + In Progress only** | What is moving and what is late: trips under way, proof of delivery still open, licences to renew, contracts ending |
+| **Admin** | Managers who run the system | **Command Center** | Command Center + all of the above | **All orders** | The whole picture: totals, margin, contract value |
+| **Executive** | Founders / C-suite who look but do not touch | **Command Center** | Command Center + all of the above | **All orders** | The whole picture, read-only |
 
 Sidebar badge on **Orders** = the number of orders in the role's scope (874 for Sales/Admin/Executive, 13 for Supply, 17 for Operations).
 
-### 2.3 Permission rules (apply these everywhere)
+### 2.3 Permission matrix (apply everywhere)
 
-| Rule | Roles |
-|---|---|
-| Create order / monthly order | Sales, Admin |
-| Assign driver | Supply, Admin |
-| Act on the "needs attention" list (assign / follow up / renew) | Supply, Operations, Admin. Sales sees the same list but gets an **Edit** action instead. Executive gets **no** row action. |
-| Edit / cancel an order | Everyone except Executive, and only while the order is not Completed or Cancelled |
-| See the Command Center page | Executive, Admin |
-| Edit the rate card, invite team members | Admin only |
-| Read-only everywhere | Executive |
+✓ = allowed · — = not available (the control is **hidden**, not disabled) · † = see the note under the table
 
-These are **hard scopes**, not UI hints: a role never receives data outside its scope.
+| Capability | Sales | Supply | Operations | Admin | Executive |
+|---|:--:|:--:|:--:|:--:|:--:|
+| Open **Command Center** (finance, coverage) | — | — | — | ✓ | ✓ |
+| Open Home, Orders, Contractors, Clients, Resources, Monthly Orders, Settings | ✓ | ✓ | ✓ | ✓ | ✓ |
+| See every order (otherwise only the role's scope, 2.2) | ✓ | — (Pending) | — (Assigned + In Progress) | ✓ | ✓ |
+| Create an order / a monthly order (Home and Orders buttons) | ✓ | — | — | ✓ | — |
+| **Assign** contractor / driver / vehicle | — | ✓ | — | ✓ | — |
+| **Edit** an order (only while not Completed / Cancelled) | ✓ | ✓ | ✓ | ✓ | — |
+| **Cancel** an order (only while not Completed / Cancelled) | ✓ | ✓ | ✓ | ✓ | — |
+| Row action on the Home attention list | **Edit** | **Assign** | **Follow up / renew** | any | none |
+| Add a client / contractor / driver / vehicle / saved location † | ✓ | ✓ | ✓ | ✓ | ✓ † |
+| Deactivate or reactivate a driver / vehicle † | ✓ | ✓ | ✓ | ✓ | ✓ † |
+| Edit own profile (Settings → Account) and notification switches | ✓ | ✓ | ✓ | ✓ | ✓ |
+| See the Team tab | ✓ | ✓ | ✓ | ✓ | ✓ |
+| **Invite team members, change a member's role, remove a member** | — | — | — | ✓ | — |
+| **Edit the rate card** (add / edit truck types) | — | — | — | ✓ | — |
+| Everything is read-only | — | — | — | — | ✓ |
+
+† **Decision needed:** the prototype shows the "Add …" buttons and the Monthly Orders screen's "New Monthly Order" button to **every** role, including Executive. The rule above says Executive is read-only everywhere, so **hide them for Executive** (recommended) and decide whether Operations should also lose them.
+
+**Hard scopes, not UI hints:** a role never receives data outside its scope (a Supply user's Orders list simply does not contain In Progress orders), and every total, chart and insight tile is computed from the same scoped data.
+
+### 2.4 What each role sees on each screen (summary)
+
+| Screen | Sales | Supply | Operations | Admin | Executive |
+|---|---|---|---|---|---|
+| Home | Your accounts + revenue vs target; New Order / New Monthly Order | Contractor payables; "Pending allocation" list with **Assign** | Coverage heat-map; follow-up list | Operational charts, needs-attention list, New Order / New Monthly Order | Same as Admin, no buttons |
+| Command Center | — | — | — | ✓ | ✓ |
+| Orders | all, New Order | Pending only, no New Order | Assigned + In Progress only | all, New Order | all, read-only menu |
+| Contractors / Clients / Resources / Monthly | full | full | full | full | full (read-only intent †) |
+| Insight tiles (9.10) | accounts, revenue, active | allocatable now | moving / overdue | totals | totals |
+| Settings → Rate Card / Team | view | view | view | **edit / invite** | view |
 
 ---
 
@@ -203,9 +230,9 @@ Build once; reuse everywhere.
 
 | Component | Spec |
 |---|---|
-| **Sidebar** | 256 px floating white card, radius 24, border, sticky (full height minus the canvas gap). Top: Tawsil logo. Divider. Section label "NAVIGATION" (mono caps). Nav items (44 px tall, radius 10): icon + label (+ optional count badge). Selected item: blue-to-royal gradient, white text, filled icon. Hover: `#F5F5F3`. Bottom: current user block (initials avatar "AK", name, email in mono). Drawer on phones (slides 300 ms, scrim, close ✕ at the top-right). |
-| **Header (≥ 768)** | Transparent row; the role switcher right-aligned. **Top bar (< 768):** white, 56 px, border-bottom, menu button left. |
-| **Role switcher** | A select ("Viewing as: Sales") with chevron; opens a listbox of the five roles (`S01`). |
+| **Sidebar** | 256 px floating white card, radius 24, border, sticky (full height minus the canvas gap). Top: Tawsil logo. Divider. Section label "NAVIGATION" (mono caps). Nav items (44 px tall, radius 10): icon + label (+ optional count badge). Selected item: blue-to-royal gradient, white text, filled icon. Hover: `#F5F5F3`. Bottom: current user block (initials avatar "AK", name, then **role · email** in mono). Drawer on phones (slides 300 ms, scrim, close ✕ at the top-right). |
+| **Top bar (< 768 only)** | White, 56 px, border-bottom, only the menu button at the left. On wider screens there is **no header row**. |
+| **Insight strip** | Four metric tiles (2 × 2 below 1024 px, 4 across from 1024 px): tinted icon tile, label (13 px muted), big number (heading face), optional one-line mono hint (wraps to two lines). Sits directly under a list page's header. See 9.10. |
 | **Page header** | Title (24 px heading face, navy) + one-line subtitle (13 px muted) left; actions right. Sub-pages show a small "← Back to Orders" link above the title. |
 | **Metric tile** | White card, 16 px padding: icon tile (tinted), label (13 px muted), big number (heading face 28 px), optional delta chip ("+0 vs yesterday", "+93.1%" in green on soft green). |
 | **Chart card** | White card with title (16 px), subtitle (12 px muted) and the chart. Line chart (soft area fill, dashed comparison line), bar chart (rounded bars with value labels), horizontal ranked bars, donut, segmented bar with legend. Tooltips on hover/tap. |
@@ -227,7 +254,7 @@ Build once; reuse everywhere.
 | **Row-actions menu** | A ⋯ button opens a small popover (220 px): **View order · Assign driver · Edit order**, a divider, **Cancel order** in red. Items appear by role/status (see 9.3). |
 | **Timeline / status stepper** | Horizontal 4-step progress (Pending → Assigned → In Progress → Completed) with each reached step's timestamp and actor; unreached steps say "Upcoming". |
 | **Empty state** | Centred 40–64 px tinted icon tile, bold title, muted one-line caption (e.g. "No bids yet — Bids from contractor drivers will appear here once live bidding opens."). |
-| **Info/notice row** | Muted rounded row with an icon, used for notes like "Viewing only — switch to Admin in the top-right role switcher to edit the rate card." |
+| **Info/notice row** | Muted rounded row with an icon, used for notes like "Viewing only — the rate card can be edited by Admins." |
 
 ---
 
@@ -330,14 +357,13 @@ Supply's version is titled **"PENDING ALLOCATION"** and shows only stalled-pendi
 
 ---
 
-## 8. Shell: sidebar, header, role switcher (every page)
+## 8. Shell: sidebar and account (every page)
 
-- **Desktop (≥ 768 px):** sidebar left, header above the content, content fills the rest — `HM-sales-top`.
+- **Desktop (≥ 768 px):** sidebar left, content fills the rest, no header row — `HM-sales-top`.
 - **Phone (< 768 px):** top bar with a menu button; the sidebar is a drawer — `RW-390x844-phone-1-home`, `RW-390x844-phone-5-nav-drawer-open`.
-- **Role switcher** — `S01-role-switcher-open`: five options "Viewing as: Sales / Supply / Operations / Admin / Executive". Choosing one re-scopes the whole app immediately (nav items, list contents, action buttons) **without reloading or leaving the current page**. (In the prototype a full page reload resets the role to Sales.)
-- **Sidebar by role:** the Command Center item exists only for Admin and Executive (`HM-admin-top`, `HM-executive-top`); the Orders badge shows the scope count.
+- **No role control.** The role belongs to the signed-in account (2.2). The sidebar's account card shows the person's name and **role · email**; the Command Center item exists only for Admin and Executive (`HM-admin-top`, `HM-executive-top`); the Orders badge shows the scope count.
 
-<table><tr><td align="center" valign="top" width="25%"><img src="screens/S01-role-switcher-open.jpg" width="260" alt="S01-role-switcher-open"><br><sub><b>S01-role-switcher-open</b></sub></td><td align="center" valign="top" width="25%"><img src="screens/HM-admin-top.jpg" width="260" alt="HM-admin-top"><br><sub><b>HM-admin-top</b></sub></td><td align="center" valign="top" width="25%"><img src="screens/HM-supply-top.jpg" width="260" alt="HM-supply-top"><br><sub><b>HM-supply-top</b></sub></td><td align="center" valign="top" width="25%"><img src="screens/HM-executive-top.jpg" width="260" alt="HM-executive-top"><br><sub><b>HM-executive-top</b></sub></td></tr></table>
+<table><tr><td align="center" valign="top"><img src="screens/HM-admin-top.jpg" width="260" alt="HM-admin-top"><br><sub><b>HM-admin-top</b></sub></td><td align="center" valign="top"><img src="screens/HM-supply-top.jpg" width="260" alt="HM-supply-top"><br><sub><b>HM-supply-top</b></sub></td><td align="center" valign="top"><img src="screens/HM-executive-top.jpg" width="260" alt="HM-executive-top"><br><sub><b>HM-executive-top</b></sub></td><td align="center" valign="top"><img src="screens/RW-390x844-phone-5-nav-drawer-open.jpg" width="260" alt="RW-390x844-phone-5-nav-drawer-open"><br><sub><b>RW-390x844-phone-5-nav-drawer-open</b></sub></td></tr></table>
 
 ---
 
@@ -355,7 +381,7 @@ Conventions: "primary action" = the blue button; "modal" = centred dialog; per-r
 |---|---|---|
 | **Sales** | "Your orders at a glance." Actions **New Order** (primary) and **New Monthly Order** (secondary). Block **"Your accounts"** — "{rep}'s open accounts, this period": Period + Year selects; tiles **Revenue generated** (1,925,341.44 EGP, "From 5 open accounts · 515 orders · 3,738.53 avg") and **Target** (500,000.00 EGP, "Whole year 2026 goal"); a **Target progress** bar ("1,925,341.44 of 500,000.00 (100 %)"); table **Your accounts · Whole year 2026** — "Showing top 5 of 5": Client · Orders · Subtotal · VAT · Total due. | `HM-sales-top`, `HM-sales-full` |
 | **Supply** | "Orders waiting on allocation." Block **"Contractor payables"** — "Contractor payables for the period": Period, Year, **Contractor filter**; tiles **Contractor payables** (2,073,250.00 EGP "Owed out to contractors · 801 orders this period") and **Avg payable per contractor** (345,541.67 "6 contractors with orders this period"); table **Contractors · Whole year 2026** (top 5 of 6, "See all"): Contractor · Orders · Earned this period · All time (unfiltered); footnote that "All time" ignores the filters. | `HM-supply-top` |
-| **Operations** | Block **"Coverage"** — "Where this period's orders went": Period + Year, then a **heat-map** with pickup dots and a side panel: **ZONES COVERED 31 zones** ("Distinct areas touched by orders · Whole year 2026"), a colour legend (Fewer orders → More orders), and **Busiest zones** (Sadat City, Qena, Amreya, Heliopolis, New Cairo) as selectable rows with bars; selecting a zone highlights it. | `HM-operations-top` |
+| **Operations** | Subtitle "What needs follow-up right now." Block **"Coverage"** — "Where this period's orders went": Period + Year, then a **heat-map** with pickup dots and a side panel: **ZONES COVERED 31 zones** ("Distinct areas touched by orders · Whole year 2026"), a colour legend (Fewer orders → More orders), and **Busiest zones** (Sadat City, Qena, Amreya, Heliopolis, New Cairo) as selectable rows with bars; selecting a zone highlights it. | `HM-operations-top` |
 | **Admin** | "What needs your attention right now." Actions New Order + New Monthly Order. No role snapshot (the Command Center holds finance). | `HM-admin-top` |
 | **Executive** | Same as Admin but **no action buttons**. | `HM-executive-top` |
 
@@ -403,6 +429,7 @@ Conventions: "primary action" = the blue button; "modal" = centred dialog; per-r
 **Purpose:** the working list of orders in the **role's scope** (7.2). Title **"Orders"**.
 
 - **Subtitle** (count in scope): Sales/Admin/Executive "874 total orders"; Supply "13 orders awaiting allocation"; Operations "17 orders in progress".
+- **Insight strip** directly under the header (9.10): Sales/Admin/Executive see Total orders · Pending · In motion · Completed; Supply sees Pending · No contractor yet · Waiting over 24h · Longest wait; Operations sees In motion · On the road · Assigned, not started · Proof of delivery open.
 - **Page action:** **New Order** (primary, top-right) — **Sales and Admin only** (`OR-list-sales`, `OR-list-admin`; absent for Supply, Operations, Executive).
 - **Filter bar:** search "Search by Order ID, client, or contractor…" · **Status** select (All Statuses / Pending / Assigned / In Progress / Completed / Cancelled — hidden for Supply, whose scope is only Pending) · **Trip Type** select (All Trip Types / On Demand / Daily / Monthly) · **Sort** select ("Sort: Pickup Date" / "Sort: Status").
 - **Table columns:** Order ID (mono; monthly-spawned rows add a small "MONTHLY · n" tag) · Status (badge) · Client · Contractor ("Unassigned" when none) · Truck ("Suzuki Van · Box") · Pickup (`30 Nov 2026, 21:00`, mono) · row-actions ⋯.
@@ -499,7 +526,7 @@ Five steps with a segmented **Stepper** ("Step n / 5" + the step title). Footer:
 
 ### 9.5 Contractors — `CT-*`
 
-- **List:** title "Contractors", "6 contractors", search "Search contractors…", **Add Contractor** (primary; hidden for Executive — **Specified**). Table: Contractor · Email · Phone · Drivers (count) · Vehicles (count) · Status (Active/Inactive tag). Click a name to open it.
+- **List:** title "Contractors", "6 contractors", search "Search contractors…", **Add Contractor** (primary; shown to every role in the prototype — hide for Executive, see 2.3 †). An **insight strip** sits under the header (9.10). Table: Contractor · Email · Phone · Drivers (count) · Vehicles (count) · Status (Active/Inactive tag). Click a name to open it.
 - **Add Contractor modal** (`CT-add-modal`): Contractor Name \*, National ID \*, Email \*, Phone \*, First Name \*, Last Name \*, then three optional **PDF uploads** (National ID File, Tax Registration File, Company Registration File). **Add Contractor** is disabled until all required fields are valid.
 - **Detail** (`CT-detail`): "← Back to Contractors", name + Active tag, email and phone, a primary action that depends on the tab (**Add Driver** on Drivers, **Add Vehicle** on Vehicles). Tabs:
   - **Drivers:** Driver · Contact · Rating (★ 4.97) · On Order (order id chip or "—") · Status.
@@ -514,7 +541,7 @@ Five steps with a segmented **Stepper** ("Step n / 5" + the step title). Footer:
 
 ### 9.6 Clients — `CL-*`
 
-- **List:** "Clients", "12 clients", search, **Add Client**. Columns: Client · Email · Phone · Orders (count) · Status (Active/Inactive — "Obour Land for Food Industries" is the inactive sample with 0 orders).
+- **List:** "Clients", "12 clients", search, **Add Client** (hide for Executive, see 2.3 †) and an **insight strip** under the header (9.10). Columns: Client · Email · Phone · Orders (count) · Status (Active/Inactive — "Obour Land for Food Industries" is the inactive sample with 0 orders).
 - **Add Client modal** (`CL-add-modal`): Client Name \*, Email \*, Phone \*, Tax Number \*, Registration Number \*, **Tax Number File \*** (PDF), **Tax Registration File \*** (PDF); **Add Client** disabled until valid.
 - **Detail** (`CL-detail-top`): "← Back to Clients", name + Active tag, email and phone; tabs **Orders** (that client's orders table) · **Saved Locations** (`CL-detail-tab-saved-locations`: Location · Address · Tags (chips like "Distribution Center", "Frequent Pickup", "Regional Hub") · Contact; **Add Location** primary action) · **Analytics** (`CL-detail-tab-analytics`, same layout as the contractor analytics).
 - **Saved locations feed the New Order wizard's "Load from Bookmarks"** (9.3.1).
@@ -524,7 +551,7 @@ Five steps with a segmented **Stepper** ("Step n / 5" + the step title). Footer:
 
 ### 9.7 Resources (drivers and vehicles fleet-wide) — `RS-*`
 
-- Title "Resources", subtitle "33 drivers · 42 vehicles fleet-wide". Tabs **Drivers | Vehicles**.
+- Title "Resources", subtitle "33 drivers · 42 vehicles fleet-wide". Tabs **Drivers | Vehicles**. Under the tabs an **insight strip** that follows the tab (Drivers figures on the Drivers tab, Vehicles figures on the Vehicles tab — 9.10).
 - **Drivers** (`RS-drivers-list`): filters **All Status** (Active / Inactive) and **All Contractors**; table Driver · Contractor · Contact · Rating · On Order (order id chip or "—") · Status.
 - **Vehicles** (`RS-vehicles-board`): search "Search by plate, truck type or contractor…", **All Contractors** select, **status chips with counts** (All 42 · Available 23 · Assigned 7 · In Progress 8 · Inactive 4); a **card grid** — each card: plate (Arabic-letter plate rendered right-to-left), status tag (Available green / Assigned blue / In Progress green / Inactive grey), a vehicle image, "Truck type", "License expiry", "Contractor" or "On order — {order id} · {driver}".
 - **Vehicle inspector** (`RS-vehicle-inspector`): clicking a card opens a side panel (the grid narrows beside it): plate + status tag + ✕; image; Truck type · Capacity · License expiry · Contractor; **Specifications** (Max weight, Year, Length, Width); **Current order** ("Not on an order" or the order link); **Performance · last 6 months** chart with Orders / Cancelled / Completed / Last delivery; a footer action **Deactivate** (or **Reactivate** for inactive vehicles).
@@ -534,7 +561,7 @@ Five steps with a segmented **Stepper** ("Step n / 5" + the step title). Footer:
 
 ### 9.8 Monthly Orders — `MO-*`
 
-- **List** (`MO-list`): "Monthly Orders", "4 contracts", **New Monthly Order** (Sales/Admin). Columns: Contract (`MOT-2026-000088`) · Client · Contractor · **Progress** (bar + %) · Days ("230 / 232") · Status (ACTIVE / COMPLETED / DRAFT tag).
+- **List** (`MO-list`): "Monthly Orders", "4 contracts", **New Monthly Order** (Sales/Admin by the rules in 2.3; the prototype shows it to every role) and an **insight strip** under the header (9.10). Columns: Contract (`MOT-2026-000088`) · Client · Contractor · **Progress** (bar + %) · Days ("230 / 232") · Status (ACTIVE / COMPLETED / DRAFT tag).
 - **New Monthly Order modal** (`MO-new-modal-step1`): a wizard like New Order but with **dates** (multi-date calendar picker) and a **daily pickup time**, the truck type, cargo, distance (km), waypoints, and the **pricing fields** — client price/day (gross), contractor price/day (net), VAT %. Ends with a review and **Create** (status Draft → Active).
 - **Detail** (`MO-detail-top`, `MO-detail-active`): "← Back to Monthly Orders"; id; "Carrefour Egypt · Delta Cargo Carriers"; stat tiles **DAILY TIME 07:00 · TOTAL DAYS 60 · EXECUTED 46 · REMAINING 14**; **Progress 77 %** bar; **Execution calendar** (two month grids, executed days filled, pending days outlined, legend "Executed / Pending"); **Pricing Breakdown** (Client Price (gross, /day) EGP 1,792.00 · Contractor Price (net, /day) EGP 1,400.00 · Company Margin (/day) EGP 392.00 · VAT 14 %); **Spawned Orders** table (one row per executed day, "MOT-2026-000112-D01 · MONTHLY · 1", status, client, contractor, truck, pickup) whose rows open Order detail.
 - **States:** Draft (no executed days, calendar all pending), Active (partial), Completed (100 %, all executed, renewal not shown); Executive read-only (no "New Monthly Order").
@@ -548,12 +575,202 @@ Title "Settings", subtitle "Account, team access and the rate card." Tabs **Acco
 - **Account** (`ST-account`): avatar "AK", name "Ahmed Khan", "Operations Lead"; a **PROFILE** form (Full name, Title, Email, Phone) with **Save changes** disabled until a field changes; an **AT A GLANCE** read-only summary.
 - **Team** (`ST-team`, `ST-team-admin`): "7 people have access · 1 pending invite"; table Name (avatar initials) · Email · **Role** (a select per row for Admin; plain text otherwise; the signed-in user shows "You") · Status (Active / Invited) · Since · remove ⋮; **Invite member** (Admin only) opens the modal (`ST-team-invite-modal`): "Invite a team member — They'll get the access this role has as soon as they sign in", Full name \*, Email \*, Role (Sales / Supply / Operations / Admin / Executive), **Cancel / Send invite**.
 - **Notifications** (`ST-notifications`): **IN-APP ALERTS** switches — Order updates ("Status changes on orders you can act on"), Stalled order alerts ("A Pending order sitting too long without allocation"), Monthly contract renewals ("A monthly contract approaching its last executed day"); **EMAIL** switches — Weekly summary ("Orders, completions and revenue for the week") and others.
-- **Rate Card** (`ST-rate-card`, `ST-rate-card-admin`, `ST-rate-card-modal`): "12 truck type configurations"; table Truck Type · Config · Daily Rent (EGP) · Price/km (EGP) · Payload (t) (e.g. "Dababa · Box · 1,400.00 · 13.00 · 1.2–1.5"). **Non-Admin roles** see a notice row: "Viewing only — switch to **Admin** in the top-right role switcher to edit the rate card." **Admin** sees **Add Truck Type** and a row edit/delete control; the **Truck Type modal**: Truck Type \* (Dababa / Jumbo / Suzuki Van / Trailer), Configuration \* (Box / Open / Refrigerated / Flatbed), **Requires Temperature Control** toggle, **Capacity Min (t) \*** and **Capacity Max (t) \***, **Cargo Type \*** chips (allowed cargo for that truck), daily rent, price per km; Cancel / Save.
+- **Rate Card** (`ST-rate-card`, `ST-rate-card-admin`, `ST-rate-card-modal`): "12 truck type configurations"; table Truck Type · Config · Daily Rent (EGP) · Price/km (EGP) · Payload (t) (e.g. "Dababa · Box · 1,400.00 · 13.00 · 1.2–1.5"). **Non-Admin roles** see a notice row: "Viewing only — the rate card can be edited by **Admins**." **Admin** sees **Add Truck Type** and a row edit/delete control; the **Truck Type modal**: Truck Type \* (Dababa / Jumbo / Suzuki Van / Trailer), Configuration \* (Box / Open / Refrigerated / Flatbed), **Requires Temperature Control** toggle, **Capacity Min (t) \*** and **Capacity Max (t) \***, **Cargo Type \*** chips (allowed cargo for that truck), daily rent, price per km; Cancel / Save.
 - **Cargo Types** (`ST-cargo-types`): "Cargo Type Taxonomy — 39 cargo types. This list drives the Cargo Type field in Order creation, filtered per truck type's allowed types." A wrapped list of chips (FMCG, Consumer Goods, Pharmaceuticals, Accessories, Cosmetics, …).
 
 <table><tr><td align="center" valign="top" width="25%"><img src="screens/ST-account.jpg" width="260" alt="ST-account"><br><sub><b>ST-account</b></sub></td><td align="center" valign="top" width="25%"><img src="screens/ST-team.jpg" width="260" alt="ST-team"><br><sub><b>ST-team</b></sub></td><td align="center" valign="top" width="25%"><img src="screens/ST-team-admin.jpg" width="260" alt="ST-team-admin"><br><sub><b>ST-team-admin</b></sub></td><td align="center" valign="top" width="25%"><img src="screens/ST-team-invite-modal.jpg" width="260" alt="ST-team-invite-modal"><br><sub><b>ST-team-invite-modal</b></sub></td></tr></table>
 <table><tr><td align="center" valign="top" width="25%"><img src="screens/ST-notifications.jpg" width="260" alt="ST-notifications"><br><sub><b>ST-notifications</b></sub></td><td align="center" valign="top" width="25%"><img src="screens/ST-rate-card.jpg" width="260" alt="ST-rate-card"><br><sub><b>ST-rate-card</b></sub></td><td align="center" valign="top" width="25%"><img src="screens/ST-rate-card-admin.jpg" width="260" alt="ST-rate-card-admin"><br><sub><b>ST-rate-card-admin</b></sub></td><td align="center" valign="top" width="25%"><img src="screens/ST-rate-card-modal.jpg" width="260" alt="ST-rate-card-modal"><br><sub><b>ST-rate-card-modal</b></sub></td></tr></table>
 <table><tr><td align="center" valign="top" width="25%"><img src="screens/ST-cargo-types.jpg" width="260" alt="ST-cargo-types"><br><sub><b>ST-cargo-types</b></sub></td></tr></table>
+
+### 9.10 Insight tiles on every list screen — `INS-*`
+
+**Purpose:** the first thing a person sees on a list screen is the **collective picture of that screen, in their own job's terms** — total clients, drivers free now, contracts ending soon — before they read a single row. The numbers differ by role (2.2); the layout is identical everywhere.
+
+**Where:** Orders, Clients, Contractors, Resources (**the Drivers and Vehicles tabs each have their own set**; switching tab swaps the tiles) and Monthly Orders. The strip sits **directly under the page header** (under the tabs on Resources) and above the search, filters and table. Home and Command Center keep their own richer metric blocks (9.1, 9.2).
+
+**Layout:** exactly **four tiles**. **Two across and two down on phones and tablets (< 1024 px)**, **four across from 1024 px up**. Each tile is the metric card from section 4: a tinted icon tile, the label (13 px muted), the number (heading face, 24 px) and an optional one-line **hint** in the mono face (it wraps to two lines on phones rather than being cut off). Equal tile heights per row.
+
+**Rules**
+1. **Totals for the screen and the role's scope** — never narrowed by the search box, selects or tabs, and never including data outside the role's scope.
+2. **Live:** recalculated whenever the underlying data changes (assigning a driver lowers Supply's "Pending", "No contractor yet" and, if relevant, "Waiting over 24h" immediately).
+3. Numbers use thousands separators; a value that cannot be computed shows "—". Money values state their unit in the hint ("EGP per day, active").
+4. Tiles are informational. (**Proposed:** tapping a tile applies the matching filter — for example "Pending" sets Status = Pending.)
+5. Icon colours: green for healthy/available, amber for things to act on (pending, waiting, licences, ending soon), blue for in-flight, navy for plain totals.
+
+**Definitions**
+
+| Figure | Definition |
+|---|---|
+| In motion | Orders Assigned or In Progress |
+| On the road | Orders In Progress |
+| No contractor yet | Pending orders (or monthly contracts not yet Completed) with no contractor |
+| Waiting over 24h / Longest wait | Pending orders whose last status change is more than 24 h ago / the oldest such wait, in hours |
+| Proof of delivery open | Orders in motion that require proof of delivery that has not been uploaded |
+| Your accounts | Clients whose sales rep is the Sales team member the screen stands in for |
+| Clients waiting | Distinct clients with at least one Pending order |
+| Clients with trips | Distinct clients with an order in motion |
+| Drivers free now | Active drivers with no Assigned / In Progress order |
+| Vehicles free now / Available | Active vehicles with no current order |
+| With capacity | Active contractors with at least one free driver **and** one available vehicle |
+| Contractors on trips | Distinct contractors with an order in motion |
+| Licences to renew | Drivers' and vehicles' licences already expired or expiring within 60 days |
+| Average rating | Mean rating of active drivers |
+| Days executed | Executed contract days ÷ total contract days, with "381 of 427 days" in the hint |
+| Contract value / Margin | Sum over Active contracts of client price per day / of (client price − contractor price) per day |
+| Ending soon | Active contracts with 14 days or fewer left |
+| Days remaining | Remaining days summed across Active contracts |
+
+**Orders**
+
+| Role | The four tiles, left to right, top to bottom |
+|---|---|
+| Sales | Total orders · Pending · In motion · Completed |
+| Supply | Pending · No contractor yet · Waiting over 24h · Longest wait |
+| Operations | In motion · On the road · Assigned, not started · Proof of delivery open |
+| Admin and Executive | Total orders · Pending · In motion · Completed |
+
+<table><tr><td align="center" valign="top"><img src="screens/INS-orders-sales-m.jpg" width="170" alt="INS-orders-sales-m"><br><sub><b>Sales</b></sub></td><td align="center" valign="top"><img src="screens/INS-orders-supply-m.jpg" width="170" alt="INS-orders-supply-m"><br><sub><b>Supply</b></sub></td><td align="center" valign="top"><img src="screens/INS-orders-operations-m.jpg" width="170" alt="INS-orders-operations-m"><br><sub><b>Operations</b></sub></td><td align="center" valign="top"><img src="screens/INS-orders-admin-m.jpg" width="170" alt="INS-orders-admin-m"><br><sub><b>Admin</b></sub></td><td align="center" valign="top"><img src="screens/INS-orders-executive-m.jpg" width="170" alt="INS-orders-executive-m"><br><sub><b>Executive</b></sub></td></tr></table>
+
+<details><summary>Desktop (1440 px) views for every role</summary>
+
+<img src="screens/INS-orders-sales-d.jpg" width="720" alt="INS-orders-sales-d"><br><sub><b>Sales</b></sub>
+
+<img src="screens/INS-orders-supply-d.jpg" width="720" alt="INS-orders-supply-d"><br><sub><b>Supply</b></sub>
+
+<img src="screens/INS-orders-operations-d.jpg" width="720" alt="INS-orders-operations-d"><br><sub><b>Operations</b></sub>
+
+<img src="screens/INS-orders-admin-d.jpg" width="720" alt="INS-orders-admin-d"><br><sub><b>Admin</b></sub>
+
+<img src="screens/INS-orders-executive-d.jpg" width="720" alt="INS-orders-executive-d"><br><sub><b>Executive</b></sub>
+
+</details>
+
+**Clients**
+
+| Role | The four tiles, left to right, top to bottom |
+|---|---|
+| Sales | Total clients · Active clients · **Your accounts** · Orders placed |
+| Supply | Total clients · **Clients waiting** · Pending orders · Active clients |
+| Operations | Total clients · **Clients with trips** · Orders in motion · Active clients |
+| Admin and Executive | Total clients · Active clients · Inactive · Orders placed |
+
+<table><tr><td align="center" valign="top"><img src="screens/INS-clients-sales-m.jpg" width="170" alt="INS-clients-sales-m"><br><sub><b>Sales</b></sub></td><td align="center" valign="top"><img src="screens/INS-clients-supply-m.jpg" width="170" alt="INS-clients-supply-m"><br><sub><b>Supply</b></sub></td><td align="center" valign="top"><img src="screens/INS-clients-operations-m.jpg" width="170" alt="INS-clients-operations-m"><br><sub><b>Operations</b></sub></td><td align="center" valign="top"><img src="screens/INS-clients-admin-m.jpg" width="170" alt="INS-clients-admin-m"><br><sub><b>Admin</b></sub></td><td align="center" valign="top"><img src="screens/INS-clients-executive-m.jpg" width="170" alt="INS-clients-executive-m"><br><sub><b>Executive</b></sub></td></tr></table>
+
+<details><summary>Desktop (1440 px) views for every role</summary>
+
+<img src="screens/INS-clients-sales-d.jpg" width="720" alt="INS-clients-sales-d"><br><sub><b>Sales</b></sub>
+
+<img src="screens/INS-clients-supply-d.jpg" width="720" alt="INS-clients-supply-d"><br><sub><b>Supply</b></sub>
+
+<img src="screens/INS-clients-operations-d.jpg" width="720" alt="INS-clients-operations-d"><br><sub><b>Operations</b></sub>
+
+<img src="screens/INS-clients-admin-d.jpg" width="720" alt="INS-clients-admin-d"><br><sub><b>Admin</b></sub>
+
+<img src="screens/INS-clients-executive-d.jpg" width="720" alt="INS-clients-executive-d"><br><sub><b>Executive</b></sub>
+
+</details>
+
+**Contractors**
+
+| Role | The four tiles, left to right, top to bottom |
+|---|---|
+| Sales | Total contractors · Active contractors · Drivers · Vehicles |
+| Supply | Total contractors · **Drivers free now** · **Vehicles free now** · **With capacity** |
+| Operations | **Contractors on trips** · **Drivers on orders** · **Licences to renew** · Active contractors |
+| Admin and Executive | Total contractors · Active contractors · Drivers · Vehicles |
+
+<table><tr><td align="center" valign="top"><img src="screens/INS-contractors-sales-m.jpg" width="170" alt="INS-contractors-sales-m"><br><sub><b>Sales</b></sub></td><td align="center" valign="top"><img src="screens/INS-contractors-supply-m.jpg" width="170" alt="INS-contractors-supply-m"><br><sub><b>Supply</b></sub></td><td align="center" valign="top"><img src="screens/INS-contractors-operations-m.jpg" width="170" alt="INS-contractors-operations-m"><br><sub><b>Operations</b></sub></td><td align="center" valign="top"><img src="screens/INS-contractors-admin-m.jpg" width="170" alt="INS-contractors-admin-m"><br><sub><b>Admin</b></sub></td><td align="center" valign="top"><img src="screens/INS-contractors-executive-m.jpg" width="170" alt="INS-contractors-executive-m"><br><sub><b>Executive</b></sub></td></tr></table>
+
+<details><summary>Desktop (1440 px) views for every role</summary>
+
+<img src="screens/INS-contractors-sales-d.jpg" width="720" alt="INS-contractors-sales-d"><br><sub><b>Sales</b></sub>
+
+<img src="screens/INS-contractors-supply-d.jpg" width="720" alt="INS-contractors-supply-d"><br><sub><b>Supply</b></sub>
+
+<img src="screens/INS-contractors-operations-d.jpg" width="720" alt="INS-contractors-operations-d"><br><sub><b>Operations</b></sub>
+
+<img src="screens/INS-contractors-admin-d.jpg" width="720" alt="INS-contractors-admin-d"><br><sub><b>Admin</b></sub>
+
+<img src="screens/INS-contractors-executive-d.jpg" width="720" alt="INS-contractors-executive-d"><br><sub><b>Executive</b></sub>
+
+</details>
+
+**Resources — Drivers tab**
+
+| Role | The four tiles, left to right, top to bottom |
+|---|---|
+| Sales | Total drivers · Active drivers · On an order · Average rating |
+| Supply | **Free now** · On an order · Inactive · Licences to renew |
+| Operations | On an order · Free now · **Licences to renew** · Average rating |
+| Admin and Executive | Total drivers · Active drivers · On an order · Average rating |
+
+<table><tr><td align="center" valign="top"><img src="screens/INS-drivers-sales-m.jpg" width="170" alt="INS-drivers-sales-m"><br><sub><b>Sales</b></sub></td><td align="center" valign="top"><img src="screens/INS-drivers-supply-m.jpg" width="170" alt="INS-drivers-supply-m"><br><sub><b>Supply</b></sub></td><td align="center" valign="top"><img src="screens/INS-drivers-operations-m.jpg" width="170" alt="INS-drivers-operations-m"><br><sub><b>Operations</b></sub></td><td align="center" valign="top"><img src="screens/INS-drivers-admin-m.jpg" width="170" alt="INS-drivers-admin-m"><br><sub><b>Admin</b></sub></td><td align="center" valign="top"><img src="screens/INS-drivers-executive-m.jpg" width="170" alt="INS-drivers-executive-m"><br><sub><b>Executive</b></sub></td></tr></table>
+
+<details><summary>Desktop (1440 px) views for every role</summary>
+
+<img src="screens/INS-drivers-sales-d.jpg" width="720" alt="INS-drivers-sales-d"><br><sub><b>Sales</b></sub>
+
+<img src="screens/INS-drivers-supply-d.jpg" width="720" alt="INS-drivers-supply-d"><br><sub><b>Supply</b></sub>
+
+<img src="screens/INS-drivers-operations-d.jpg" width="720" alt="INS-drivers-operations-d"><br><sub><b>Operations</b></sub>
+
+<img src="screens/INS-drivers-admin-d.jpg" width="720" alt="INS-drivers-admin-d"><br><sub><b>Admin</b></sub>
+
+<img src="screens/INS-drivers-executive-d.jpg" width="720" alt="INS-drivers-executive-d"><br><sub><b>Executive</b></sub>
+
+</details>
+
+**Resources — Vehicles tab**
+
+| Role | The four tiles, left to right, top to bottom |
+|---|---|
+| Sales | Total vehicles · Available · On an order · Inactive |
+| Supply | **Available** · Assigned · Inactive · Licences to renew |
+| Operations | **In progress** · Assigned · Licences to renew · Available |
+| Admin and Executive | Total vehicles · Available · On an order · Inactive |
+
+<table><tr><td align="center" valign="top"><img src="screens/INS-vehicles-sales-m.jpg" width="170" alt="INS-vehicles-sales-m"><br><sub><b>Sales</b></sub></td><td align="center" valign="top"><img src="screens/INS-vehicles-supply-m.jpg" width="170" alt="INS-vehicles-supply-m"><br><sub><b>Supply</b></sub></td><td align="center" valign="top"><img src="screens/INS-vehicles-operations-m.jpg" width="170" alt="INS-vehicles-operations-m"><br><sub><b>Operations</b></sub></td><td align="center" valign="top"><img src="screens/INS-vehicles-admin-m.jpg" width="170" alt="INS-vehicles-admin-m"><br><sub><b>Admin</b></sub></td><td align="center" valign="top"><img src="screens/INS-vehicles-executive-m.jpg" width="170" alt="INS-vehicles-executive-m"><br><sub><b>Executive</b></sub></td></tr></table>
+
+<details><summary>Desktop (1440 px) views for every role</summary>
+
+<img src="screens/INS-vehicles-sales-d.jpg" width="720" alt="INS-vehicles-sales-d"><br><sub><b>Sales</b></sub>
+
+<img src="screens/INS-vehicles-supply-d.jpg" width="720" alt="INS-vehicles-supply-d"><br><sub><b>Supply</b></sub>
+
+<img src="screens/INS-vehicles-operations-d.jpg" width="720" alt="INS-vehicles-operations-d"><br><sub><b>Operations</b></sub>
+
+<img src="screens/INS-vehicles-admin-d.jpg" width="720" alt="INS-vehicles-admin-d"><br><sub><b>Admin</b></sub>
+
+<img src="screens/INS-vehicles-executive-d.jpg" width="720" alt="INS-vehicles-executive-d"><br><sub><b>Executive</b></sub>
+
+</details>
+
+**Monthly Orders**
+
+| Role | The four tiles, left to right, top to bottom |
+|---|---|
+| Sales | Active contracts · Days executed · **Contract value** · Ending soon |
+| Supply | Active contracts · **No contractor yet** · Days remaining · Ending soon |
+| Operations | Active contracts · **Ending soon** · Days executed · Days remaining |
+| Admin and Executive | Total contracts · Active contracts · Contract value · **Margin** |
+
+<table><tr><td align="center" valign="top"><img src="screens/INS-monthly-sales-m.jpg" width="170" alt="INS-monthly-sales-m"><br><sub><b>Sales</b></sub></td><td align="center" valign="top"><img src="screens/INS-monthly-supply-m.jpg" width="170" alt="INS-monthly-supply-m"><br><sub><b>Supply</b></sub></td><td align="center" valign="top"><img src="screens/INS-monthly-operations-m.jpg" width="170" alt="INS-monthly-operations-m"><br><sub><b>Operations</b></sub></td><td align="center" valign="top"><img src="screens/INS-monthly-admin-m.jpg" width="170" alt="INS-monthly-admin-m"><br><sub><b>Admin</b></sub></td><td align="center" valign="top"><img src="screens/INS-monthly-executive-m.jpg" width="170" alt="INS-monthly-executive-m"><br><sub><b>Executive</b></sub></td></tr></table>
+
+<details><summary>Desktop (1440 px) views for every role</summary>
+
+<img src="screens/INS-monthly-sales-d.jpg" width="720" alt="INS-monthly-sales-d"><br><sub><b>Sales</b></sub>
+
+<img src="screens/INS-monthly-supply-d.jpg" width="720" alt="INS-monthly-supply-d"><br><sub><b>Supply</b></sub>
+
+<img src="screens/INS-monthly-operations-d.jpg" width="720" alt="INS-monthly-operations-d"><br><sub><b>Operations</b></sub>
+
+<img src="screens/INS-monthly-admin-d.jpg" width="720" alt="INS-monthly-admin-d"><br><sub><b>Admin</b></sub>
+
+<img src="screens/INS-monthly-executive-d.jpg" width="720" alt="INS-monthly-executive-d"><br><sub><b>Executive</b></sub>
+
+</details>
+
+**States:** loaded (shown); loading — the four tiles appear as grey skeleton blocks with a pulsing bar where the number goes (**Proposed**); a figure with no data shows "—" with no hint.
 
 ---
 
@@ -593,28 +810,28 @@ Title "Settings", subtitle "Account, team access and the rate card." Tabs **Acco
 Each phase ends with a demo at **1920, 1440, 1024, 768 and 390 px** widths and a screenshot comparison against the IDs listed.
 
 ### Phase 0 — Foundations
-Fonts bundled; colour/type/shape tokens (section 3); the shell: floating sidebar, header, phone drawer and top bar; routing with the role-based landing; the role context and permission helpers (2.3); the fluid content area. **Done when:** `S01`, `HM-admin-top`, `RW-390x844-phone-5-nav-drawer-open` match and switching roles re-scopes the sidebar.
+Fonts bundled; colour/type/shape tokens (section 3); the shell: floating sidebar, header, phone drawer and top bar; routing with the role-based landing; the role context and permission helpers (2.3); the fluid content area. **Done when:** `HM-admin-top` and `RW-390x844-phone-5-nav-drawer-open` match and the account's role (not a control) decides the sidebar.
 
 ### Phase 1 — Component library
 Everything in section 4 in a private gallery: tables, filter bars, selects, tabs, badges, modals, menus, steppers, cards, charts, calendar, file field. **Done when** every variant, state and keyboard path works.
 
 ### Phase 2 — Data layer and rules
-Entities (7.1), status rules (7.2), attention reasons (7.3), money rules (7.4) and the 874-order sample (or real services). **Done when** the numbers on Home and Command Center equal the screenshots.
+Entities (7.1), status rules (7.2), attention reasons (7.3), money rules (7.4), the permission rules (2.3), the role-scoped insight figures (9.10) and the 874-order sample (or real services). **Done when** the numbers on Home and Command Center equal the screenshots.
 
 ### Phase 3 — Home
 All five role variants (9.1) including snapshot blocks, charts, attention lists and the coverage heat-map. **Done when** `HM-*` match.
 
 ### Phase 4 — Orders list and Order detail
-List with scoping, filters, sort, row menu, empty state; detail with stepper, cards, map/fallback, bidding, role/status action matrix; Assign modal; Cancel/Edit. **Done when** `OR-*` and `OD-*` match.
+List with scoping, filters, sort, row menu, empty state; detail with stepper, cards, map/fallback, bidding, role/status action matrix; Assign modal; Cancel/Edit. **Done when** `OR-*`, `OD-*` and the Orders `INS-orders-*` tiles match.
 
 ### Phase 5 — New Order wizard
 Five steps, validations, waypoint editor with bookmarks, review, create → open the new order; edit mode. **Done when** `OF-*` match.
 
 ### Phase 6 — Contractors, Clients, Resources
-Lists, add modals, detail tabs (drivers, vehicles, orders, analytics, saved locations), vehicle inspector. **Done when** `CT-*`, `CL-*`, `RS-*` match.
+Lists, add modals, detail tabs (drivers, vehicles, orders, analytics, saved locations), vehicle inspector. **Done when** `CT-*`, `CL-*`, `RS-*` and their `INS-*` tiles match.
 
 ### Phase 7 — Monthly Orders
-List, new-contract wizard, detail with execution calendar and spawned orders. **Done when** `MO-*` match.
+List, new-contract wizard, detail with execution calendar and spawned orders. **Done when** `MO-*` and `INS-monthly-*` match.
 
 ### Phase 8 — Command Center and Settings
 Finance filters, tiles, trend, split, area coverage, tables; Settings tabs, team invite, rate-card editing (Admin). **Done when** `CC-*`, `ST-*` match.
@@ -638,7 +855,8 @@ Every row of section 10 (S and P), the narrow-width table cards, motion pass, ke
 - [ ] Operations: only Assigned + In Progress, cannot create/assign.
 - [ ] Admin: everything, plus Command Center, rate card and team invite.
 - [ ] Executive: Command Center, read-only everywhere, no buttons that change data.
-- [ ] Switching roles never reloads the page and never shows data outside the new role's scope.
+- [ ] There is no role dropdown or persona switch anywhere; the account's role alone decides scope, insight tiles and buttons.
+- [ ] A role never receives data outside its scope, including in insight tiles and counts.
 
 **Behaviour:** [ ] each wizard validates per step · [ ] assign flow changes status and history · [ ] cancel is reflected on lists and counts · [ ] filters and sort combine · [ ] "Back to …" keeps filters · [ ] money figures equal the formulas in 7.4.
 
@@ -658,13 +876,13 @@ Every row of section 10 (S and P), the narrow-width table cards, motion pass, ke
 4. **Reorder / Track Order / Manual assignment / Deactivate** are visual placeholders in the prototype — implement as specified or remove.
 5. **Executive access to "Add" buttons** (Add Contractor, Add Client, New Order): keep hidden (recommended).
 6. **Pagination** for 800+ orders.
-7. **Real sign-in** replaces the role switcher; keep the switcher only for QA.
+7. **Real sign-in** supplies the role; remove the `?role=` preview aid once it exists. Also decide whether Operations should lose the "Add …" buttons and whether Executive must lose them everywhere (2.3 †).
 8. **Localisation:** English UI today; Arabic data must already render correctly; plan a right-to-left translation of the whole shell.
 9. **Maps:** the order-detail map should show the route and live vehicle; keep the "Map unavailable" fallback.
 
 ---
 
-## 14. Screenshot index (all 109 files)
+## 14. Screenshot index (all 168 files)
 
 | ID | File |
 |---|---|
@@ -695,6 +913,66 @@ Every row of section 10 (S and P), the narrow-width table cards, motion pass, ke
 | `HM-supply-attention-bottom` | `screens/HM-supply-attention-bottom.jpg` |
 | `HM-supply-full` | `screens/HM-supply-full.jpg` |
 | `HM-supply-top` | `screens/HM-supply-top.jpg` |
+| `INS-clients-admin-d` | `screens/INS-clients-admin-d.jpg` |
+| `INS-clients-admin-m` | `screens/INS-clients-admin-m.jpg` |
+| `INS-clients-executive-d` | `screens/INS-clients-executive-d.jpg` |
+| `INS-clients-executive-m` | `screens/INS-clients-executive-m.jpg` |
+| `INS-clients-operations-d` | `screens/INS-clients-operations-d.jpg` |
+| `INS-clients-operations-m` | `screens/INS-clients-operations-m.jpg` |
+| `INS-clients-sales-d` | `screens/INS-clients-sales-d.jpg` |
+| `INS-clients-sales-m` | `screens/INS-clients-sales-m.jpg` |
+| `INS-clients-supply-d` | `screens/INS-clients-supply-d.jpg` |
+| `INS-clients-supply-m` | `screens/INS-clients-supply-m.jpg` |
+| `INS-contractors-admin-d` | `screens/INS-contractors-admin-d.jpg` |
+| `INS-contractors-admin-m` | `screens/INS-contractors-admin-m.jpg` |
+| `INS-contractors-executive-d` | `screens/INS-contractors-executive-d.jpg` |
+| `INS-contractors-executive-m` | `screens/INS-contractors-executive-m.jpg` |
+| `INS-contractors-operations-d` | `screens/INS-contractors-operations-d.jpg` |
+| `INS-contractors-operations-m` | `screens/INS-contractors-operations-m.jpg` |
+| `INS-contractors-sales-d` | `screens/INS-contractors-sales-d.jpg` |
+| `INS-contractors-sales-m` | `screens/INS-contractors-sales-m.jpg` |
+| `INS-contractors-supply-d` | `screens/INS-contractors-supply-d.jpg` |
+| `INS-contractors-supply-m` | `screens/INS-contractors-supply-m.jpg` |
+| `INS-drivers-admin-d` | `screens/INS-drivers-admin-d.jpg` |
+| `INS-drivers-admin-m` | `screens/INS-drivers-admin-m.jpg` |
+| `INS-drivers-executive-d` | `screens/INS-drivers-executive-d.jpg` |
+| `INS-drivers-executive-m` | `screens/INS-drivers-executive-m.jpg` |
+| `INS-drivers-operations-d` | `screens/INS-drivers-operations-d.jpg` |
+| `INS-drivers-operations-m` | `screens/INS-drivers-operations-m.jpg` |
+| `INS-drivers-sales-d` | `screens/INS-drivers-sales-d.jpg` |
+| `INS-drivers-sales-m` | `screens/INS-drivers-sales-m.jpg` |
+| `INS-drivers-supply-d` | `screens/INS-drivers-supply-d.jpg` |
+| `INS-drivers-supply-m` | `screens/INS-drivers-supply-m.jpg` |
+| `INS-monthly-admin-d` | `screens/INS-monthly-admin-d.jpg` |
+| `INS-monthly-admin-m` | `screens/INS-monthly-admin-m.jpg` |
+| `INS-monthly-executive-d` | `screens/INS-monthly-executive-d.jpg` |
+| `INS-monthly-executive-m` | `screens/INS-monthly-executive-m.jpg` |
+| `INS-monthly-operations-d` | `screens/INS-monthly-operations-d.jpg` |
+| `INS-monthly-operations-m` | `screens/INS-monthly-operations-m.jpg` |
+| `INS-monthly-sales-d` | `screens/INS-monthly-sales-d.jpg` |
+| `INS-monthly-sales-m` | `screens/INS-monthly-sales-m.jpg` |
+| `INS-monthly-supply-d` | `screens/INS-monthly-supply-d.jpg` |
+| `INS-monthly-supply-m` | `screens/INS-monthly-supply-m.jpg` |
+| `INS-orders-admin-d` | `screens/INS-orders-admin-d.jpg` |
+| `INS-orders-admin-m` | `screens/INS-orders-admin-m.jpg` |
+| `INS-orders-executive-d` | `screens/INS-orders-executive-d.jpg` |
+| `INS-orders-executive-m` | `screens/INS-orders-executive-m.jpg` |
+| `INS-orders-operations-d` | `screens/INS-orders-operations-d.jpg` |
+| `INS-orders-operations-m` | `screens/INS-orders-operations-m.jpg` |
+| `INS-orders-sales-d` | `screens/INS-orders-sales-d.jpg` |
+| `INS-orders-sales-m` | `screens/INS-orders-sales-m.jpg` |
+| `INS-orders-supply-d` | `screens/INS-orders-supply-d.jpg` |
+| `INS-orders-supply-m` | `screens/INS-orders-supply-m.jpg` |
+| `INS-vehicles-admin-d` | `screens/INS-vehicles-admin-d.jpg` |
+| `INS-vehicles-admin-m` | `screens/INS-vehicles-admin-m.jpg` |
+| `INS-vehicles-executive-d` | `screens/INS-vehicles-executive-d.jpg` |
+| `INS-vehicles-executive-m` | `screens/INS-vehicles-executive-m.jpg` |
+| `INS-vehicles-operations-d` | `screens/INS-vehicles-operations-d.jpg` |
+| `INS-vehicles-operations-m` | `screens/INS-vehicles-operations-m.jpg` |
+| `INS-vehicles-sales-d` | `screens/INS-vehicles-sales-d.jpg` |
+| `INS-vehicles-sales-m` | `screens/INS-vehicles-sales-m.jpg` |
+| `INS-vehicles-supply-d` | `screens/INS-vehicles-supply-d.jpg` |
+| `INS-vehicles-supply-m` | `screens/INS-vehicles-supply-m.jpg` |
 | `MO-detail-active` | `screens/MO-detail-active.jpg` |
 | `MO-detail-top` | `screens/MO-detail-top.jpg` |
 | `MO-list` | `screens/MO-list.jpg` |
@@ -767,7 +1045,6 @@ Every row of section 10 (S and P), the narrow-width table cards, motion pass, ke
 | `RW-834x1112-ipad-portrait-2-orders` | `screens/RW-834x1112-ipad-portrait-2-orders.jpg` |
 | `RW-834x1112-ipad-portrait-3-order-detail` | `screens/RW-834x1112-ipad-portrait-3-order-detail.jpg` |
 | `RW-834x1112-ipad-portrait-4-new-order-modal` | `screens/RW-834x1112-ipad-portrait-4-new-order-modal.jpg` |
-| `S01-role-switcher-open` | `screens/S01-role-switcher-open.jpg` |
 | `ST-account` | `screens/ST-account.jpg` |
 | `ST-cargo-types` | `screens/ST-cargo-types.jpg` |
 | `ST-notifications` | `screens/ST-notifications.jpg` |

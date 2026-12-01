@@ -121,7 +121,7 @@ export default function Sidebar({
             </div>
             <div className="flex-1 min-w-0">
               <p className="truncate text-navy text-body-2-semibold" style={{ fontFamily: "var(--font-sub)" }}>{currentUser.name}</p>
-              <p className="truncate text-muted text-caption-2-regular" style={{ fontFamily: "var(--font-mono)" }}>{currentUser.email}</p>
+              <p className="truncate text-muted text-caption-2-regular" style={{ fontFamily: "var(--font-mono)" }}>{role} · {currentUser.email}</p>
             </div>
           </div>
         </div>

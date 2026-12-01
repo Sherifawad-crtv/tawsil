@@ -61,7 +61,7 @@ function RateCardTab() {
       {!isAdmin && (
         <div className="flex items-center gap-2 px-4 py-2 rounded-2lg bg-grey-light text-body-2-regular text-muted">
           <LockIcon size={14} />
-          Viewing only — switch to <strong className="text-navy">Admin</strong> in the top-right role switcher to edit the rate card.
+          Viewing only — the rate card can be edited by <strong className="text-navy">Admins</strong>.
         </div>
       )}
 

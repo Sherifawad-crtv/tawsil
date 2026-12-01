@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useRole } from "../../lib/RoleContext";
+import { clientsInsights } from "../../lib/insights";
+import InsightStrip from "../../components/InsightStrip";
 import { useNavigate } from "react-router";
 import { AddIcon, ApartmentIcon } from "../../components/icons";
 import PageHeader from "../../components/PageHeader";
@@ -11,11 +14,13 @@ import { Table, TableHeader, TableColumn, TableBody, TableRow, TableCell } from 
 import { useDataStore } from "../../lib/store";
 
 export default function ClientsList() {
-  const { clients, orders } = useDataStore();
+  const { clients, orders, teamMembers } = useDataStore();
+  const { role } = useRole();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
 
+  const insights = clientsInsights(clients, orders, teamMembers, role);
   const filtered = clients.filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
@@ -29,6 +34,8 @@ export default function ClientsList() {
           </Button>
         }
       />
+
+      <InsightStrip label="Clients overview" insights={insights} />
 
       <SearchInput value={search} onChange={setSearch} placeholder="Search clients…" />
 

@@ -29,6 +29,9 @@ export interface Waypoint {
   id: string;
   label: string;
   address: string;
+  /** Position of the stop, when the order carries one. */
+  lat?: number;
+  lng?: number;
 }
 
 export interface Order {
@@ -45,6 +48,8 @@ export interface Order {
   pickupAt: string;
   waypoints: Waypoint[];
   podRequired: boolean;
+  /** An Assigned order waits for the driver to accept or decline it; accepting sets this. */
+  accepted?: boolean;
   clientName: string;
   clientPhone?: string;
   files: TripFiles;

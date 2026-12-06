@@ -15,6 +15,7 @@ export default function MetricCard({
   accent = "blue",
   delta,
   deltaColor,
+  hint,
 }: {
   label: string;
   value: number | string;
@@ -23,6 +24,8 @@ export default function MetricCard({
   /** Comparison readout ("+2 vs yesterday") - omit when there's no honest baseline to compare against. */
   delta?: string;
   deltaColor?: "positive" | "negative" | "neutral";
+  /** One quiet line of context under the number ("2 inactive", "EGP / day"). */
+  hint?: string;
 }) {
   return (
     <section className="flex flex-col items-start justify-between gap-3 rounded-2xl bg-white border border-border p-4 min-w-0">
@@ -39,6 +42,11 @@ export default function MetricCard({
           </p>
           {delta && <Chip color={deltaColor ?? "neutral"}>{delta}</Chip>}
         </div>
+        {hint && (
+          <p className="text-caption-1-regular text-muted leading-snug" style={{ fontFamily: "var(--font-mono)" }}>
+            {hint}
+          </p>
+        )}
       </div>
     </section>
   );

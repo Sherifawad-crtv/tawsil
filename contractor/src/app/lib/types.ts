@@ -51,6 +51,9 @@ export interface Waypoint {
   id: string;
   label: string;
   address: string;
+  /** Position of the stop, when the order carries one. */
+  lat?: number;
+  lng?: number;
 }
 
 export interface Order {
@@ -78,6 +81,8 @@ export interface Order {
 
 export interface ContractorProfile {
   fullName: string;
+  /** The company the contractor trades as, taken at signup. */
+  companyName?: string;
   nationalId: string;
   phone: string;
   username: string;

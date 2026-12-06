@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { haptic } from "../lib/haptics";
 import BoltRounded from "./icons/BoltRounded";
 import DateRangeRounded from "./icons/DateRangeRounded";
 import AccessTimeRounded from "./icons/AccessTimeRounded";
@@ -45,6 +46,8 @@ interface Props {
   onChange: (state: BookingTypeState) => void;
   onOpenScheduleModal: () => void;
   scheduleSummary?: string | null;
+  /** The category and on-demand timing were chosen on Home, so show a one-line summary instead of the full selector. */
+  simple?: boolean;
 }
 
 /* ── Helpers ── */
@@ -66,16 +69,80 @@ function isSameDay(a: Date, b: Date) {
 /* ══════════════════════════════════════════
    MAIN COMPONENT
    ══════════════════════════════════════════ */
-export default function BookingTypeSelector({ state, onChange, onOpenScheduleModal, scheduleSummary }: Props) {
+export default function BookingTypeSelector({ state, onChange, onOpenScheduleModal, scheduleSummary, simple }: Props) {
   const update = (partial: Partial<BookingTypeState>) => onChange({ ...state, ...partial });
+
+  if (simple) {
+    return (
+      <div className="flex flex-col gap-4 w-full">
+        {state.category === "on-demand" ? (
+          <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-white" style={{ border: "1.5px solid #E8E8E5" }}>
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "rgba(18,83,250,0.08)" }}>
+              {state.onDemandMode === "now" ? (
+                <AccessTimeRounded sx={{ fontSize: 18, color: "#1253FA" }} />
+              ) : (
+                <CalendarMonthRounded sx={{ fontSize: 18, color: "#1253FA" }} />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "14px", color: "#040033" }}>
+                {state.onDemandMode === "now" ? "Now" : "Later"}
+              </p>
+              <p className="truncate" style={{ fontFamily: "'Courier Prime', monospace", fontSize: "11px", color: "#626A76", marginTop: "1px" }}>
+                {state.onDemandMode === "now" ? "Instant dispatch" : scheduleSummary ?? "Pick a date and time"}
+              </p>
+            </div>
+            <div className="flex items-center gap-3 flex-shrink-0">
+              {state.onDemandMode === "schedule" && (
+                <button onClick={() => update({ onDemandMode: "now" })} className="cursor-pointer active:opacity-70" style={{ border: "none", background: "none", fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "12px", color: "#626A76" }}>
+                  Now
+                </button>
+              )}
+              <button onClick={onOpenScheduleModal} className="cursor-pointer active:opacity-70" style={{ border: "none", background: "none", fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "12px", color: "#1253FA" }}>
+                {state.onDemandMode === "now" ? "Schedule" : "Change"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <RentalSection
+            mode={state.rentalMode}
+            onModeChange={(m) => update({ rentalMode: m })}
+            rentalDay={state.rentalDay}
+            onRentalDayChange={(d) => update({ rentalDay: d })}
+            dailyKm={state.dailyKm}
+            onDailyKmChange={(km) => update({ dailyKm: km })}
+            rentalMonth={state.rentalMonth}
+            onRentalMonthChange={(m) => update({ rentalMonth: m })}
+            monthlyDays={state.monthlyDays}
+            onMonthlyDaysChange={(d) => update({ monthlyDays: d })}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 w-full">
       {/* ── Category Tabs: On-Demand / Rental ── */}
       <div
-        className="flex rounded-2xl p-1"
+        className="relative flex rounded-2xl p-1"
         style={{ backgroundColor: "#F0F0EE" }}
       >
+        {/* The white pill slides to the chosen category instead of jumping. */}
+        <div
+          aria-hidden
+          className="absolute rounded-xl"
+          style={{
+            top: 4,
+            bottom: 4,
+            left: 4,
+            width: "calc((100% - 8px) / 2)",
+            backgroundColor: "white",
+            boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
+            transform: `translateX(${state.category === "rental" ? 100 : 0}%)`,
+            transition: "transform 380ms var(--spring)",
+          }}
+        />
         {([
           { id: "on-demand" as const, label: "On-Demand", icon: OnDemandIcon },
           { id: "rental" as const, label: "Rental", icon: RentalIcon },
@@ -84,12 +151,12 @@ export default function BookingTypeSelector({ state, onChange, onOpenScheduleMod
           return (
             <button
               key={id}
-              onClick={() => update({ category: id })}
-              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl cursor-pointer transition-all duration-300"
-              style={{
-                backgroundColor: active ? "white" : "transparent",
-                boxShadow: active ? "0 2px 10px rgba(0,0,0,0.08)" : "none",
+              onClick={() => {
+                if (!active) haptic("selection");
+                update({ category: id });
               }}
+              className="relative flex-1 flex items-center justify-center gap-2 py-3 rounded-xl cursor-pointer"
+              style={{ backgroundColor: "transparent" }}
             >
               <Icon active={active} />
               <span
@@ -282,16 +349,14 @@ function RentalSection({
           {
             id: "daily" as const,
             label: "Daily",
-            desc: "Rent for a single day",
             icon: (a: boolean) => <CalendarTodayRounded sx={{ fontSize: 18, color: a ? "#1253FA" : "#626A76" }} />,
           },
           {
             id: "monthly" as const,
             label: "Monthly",
-            desc: "10+ days per month",
             icon: (a: boolean) => <AutorenewRounded sx={{ fontSize: 18, color: a ? "#1253FA" : "#626A76" }} />,
           },
-        ]).map(({ id, label, desc, icon }) => {
+        ]).map(({ id, label, icon }) => {
           const active = mode === id;
           return (
             <button
@@ -314,9 +379,6 @@ function RentalSection({
               <div>
                 <p style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "14px", color: active ? "#040033" : "#6B7280" }}>
                   {label}
-                </p>
-                <p style={{ fontFamily: "'Courier Prime', monospace", fontSize: "10px", color: "#626A76", marginTop: "1px" }}>
-                  {desc}
                 </p>
               </div>
             </button>
@@ -392,7 +454,7 @@ function DailyRentalPicker({
       {/* Calendar */}
       <div
         className="rounded-2xl overflow-hidden"
-        style={{ backgroundColor: "white", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}
+        style={{ backgroundColor: "white" }}
       >
         {/* Month nav */}
         <div className="flex items-center justify-between px-4 pt-4 pb-2">
@@ -482,7 +544,7 @@ function DailyRentalPicker({
       {selectedDay && (
         <div
           className="rounded-2xl overflow-hidden"
-          style={{ backgroundColor: "white", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}
+          style={{ backgroundColor: "white" }}
         >
           <div className="px-4 pt-4 pb-2 flex items-center gap-2">
             <SpeedRounded sx={{ fontSize: 16, color: "#040033" }} />
@@ -821,7 +883,7 @@ function MonthDayPicker({
   return (
     <div
       className="rounded-2xl overflow-hidden"
-      style={{ backgroundColor: "white", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}
+      style={{ backgroundColor: "white" }}
     >
       {/* Header with month + bulk actions */}
       <div className="flex items-center justify-between px-4 pt-4 pb-2">

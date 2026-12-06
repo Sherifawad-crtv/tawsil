@@ -1,9 +1,7 @@
 @import './fonts.css';
 @import './tailwind.css';
 @import './theme.css';
-
-/* Height of the system status bar when the app runs edge-to-edge (0 elsewhere). */
-:root { --sat: env(safe-area-inset-top, 0px); }
+@import './motion.css';
 
 /* Focus state for every text field: a blue ring and soft halo, same family as the weight field.
    .field wraps an input (focus-within); .field-input is the input itself. */

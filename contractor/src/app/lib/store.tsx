@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { TRUCKS, DRIVERS, ALL_ORDERS, CONTRACTOR_PROFILE } from "./mockData";
+import { loadAccount } from "./account";
 import type { Truck, Driver, Order, ContractorProfile, Language } from "./types";
 
 interface DataStoreValue {
@@ -26,13 +27,14 @@ export function DataStoreProvider({ children }: { children: ReactNode }) {
   const [drivers, setDrivers] = useState<Driver[]>(DRIVERS);
   const [orders, setOrders] = useState<Order[]>(ALL_ORDERS);
   const [language, setLanguage] = useState<Language>("en");
+  const [profile] = useState(() => loadAccount() ?? CONTRACTOR_PROFILE);
 
   const value = useMemo<DataStoreValue>(
     () => ({
       trucks,
       drivers,
       orders,
-      profile: CONTRACTOR_PROFILE,
+      profile,
       language,
       setLanguage,
       addTruck: (t) => setTrucks((cur) => [t, ...cur]),

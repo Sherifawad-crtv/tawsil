@@ -1,4 +1,5 @@
 @import './fonts.css';
+@import './motion.css';
 @import 'tailwindcss' source(none);
 @source '../**/*.{js,ts,jsx,tsx}';
 
@@ -62,3 +63,23 @@ body {
 * {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Focus state for every text field: a blue ring and soft halo (red when the field has an error).
+   .field wraps an input (focus-within); .field-input is the input itself. */
+.field, .field-input { transition: box-shadow 0.15s ease, border-color 0.15s ease; }
+.field:focus-within, .field-input:focus {
+  border-color: #1253FA !important;
+  box-shadow: 0 0 0 2px #1253FA, 0 0 0 5px rgba(18, 83, 250, 0.14) !important;
+}
+.field[data-invalid="true"]:focus-within {
+  border-color: #DC2626 !important;
+  box-shadow: 0 0 0 2px #DC2626, 0 0 0 5px rgba(220, 38, 38, 0.14) !important;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

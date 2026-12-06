@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
 import { VEHICLES } from "./VehicleCarouselSelectable";
-import AddRounded from "./icons/AddRounded";
+import SearchRounded from "./icons/SearchRounded";
+import onDemandArt from "../../assets/tab-ondemand.webp";
+import rentalArt from "../../assets/tab-rental.webp";
+import CalendarMonthRounded from "./icons/CalendarMonthRounded";
+import type { BookingPreset } from "./TruckSelectorMap";
 import ChevronRightRounded from "./icons/ChevronRightRounded";
 import AccessTimeRounded from "./icons/AccessTimeRounded";
 import PhoneRounded from "./icons/PhoneRounded";
@@ -11,9 +15,9 @@ import { displayName } from "../lib/authTypes";
 
 /* ── Mock Data ── */
 const RECENT_TRIPS = [
-  { id: "t1", from: "Al Quoz Industrial 3", to: "Jebel Ali Free Zone", date: "Apr 3, 2026", status: "completed" as const, vehicle: "Pickup", price: "EGP 285" },
-  { id: "t2", from: "Dubai Marina Office", to: "Business Bay", date: "Apr 2, 2026", status: "completed" as const, vehicle: "Van", price: "EGP 145" },
-  { id: "t3", from: "DAFZA East Wing", to: "Al Quoz Industrial 1", date: "Apr 1, 2026", status: "cancelled" as const, vehicle: "Trailer", price: "EGP 520" },
+  { id: "t1", from: "Al Quoz Industrial 3", to: "Jebel Ali Free Zone", date: "Apr 3, 2026", status: "completed" as const, vehicle: "Pickup", price: "EGP 285", angle: -28 },
+  { id: "t2", from: "Dubai Marina Office", to: "Business Bay", date: "Apr 2, 2026", status: "completed" as const, vehicle: "Van", price: "EGP 145", angle: 18 },
+  { id: "t3", from: "DAFZA East Wing", to: "Al Quoz Industrial 1", date: "Apr 1, 2026", status: "cancelled" as const, vehicle: "Trailer", price: "EGP 520", angle: 52 },
 ];
 
 const ACTIVE_TRIP = {
@@ -27,8 +31,26 @@ const ACTIVE_TRIP = {
   orderId: "FLT-4821",
 };
 
+/** A few streets and blocks on a pale ground: a hint of a map, not a real one. */
+function StreetHint({ angle }: { angle: number }) {
+  return (
+    <svg aria-hidden viewBox="0 0 44 44" className="absolute inset-0 w-full h-full" preserveAspectRatio="xMidYMid slice">
+      <rect width="44" height="44" fill="#E4E4DF" />
+      <g transform={`rotate(${angle} 22 22)`}>
+        <rect x="-20" y="2" width="30" height="16" rx="2" fill="#D6D7D1" />
+        <rect x="14" y="2" width="40" height="14" rx="2" fill="#DCDCD6" />
+        <rect x="-20" y="25" width="22" height="22" rx="2" fill="#DCDCD6" />
+        <rect x="8" y="23" width="46" height="26" rx="2" fill="#D6D7D1" />
+        <rect x="-20" y="17" width="80" height="6" fill="#FFFFFF" />
+        <rect x="2" y="-20" width="6" height="80" fill="#FFFFFF" />
+        <rect x="31" y="-20" width="4" height="80" fill="#F7F7F5" />
+      </g>
+    </svg>
+  );
+}
+
 interface HomeScreenProps {
-  onStartBooking: () => void;
+  onStartBooking: (preset?: BookingPreset) => void;
   onViewActivity: () => void;
   onOpenOrder?: () => void;
 }
@@ -37,6 +59,8 @@ export default function HomeScreen({ onStartBooking, onViewActivity, onOpenOrder
   const { user } = useAuth();
   const [hasActiveTrip] = useState(true);
   const [greeting, setGreeting] = useState("Good morning");
+  // Home is always the on-demand entry; the Rental tab opens the rental scheduling in the booking flow.
+  const category = "on-demand" as const;
 
   useEffect(() => {
     const h = new Date().getHours();
@@ -50,8 +74,8 @@ export default function HomeScreen({ onStartBooking, onViewActivity, onOpenOrder
   const greetName = user?.type === "individual" ? displayName(user).split(" ")[0] : undefined;
 
   return (
-    <div className="min-h-screen w-full" style={{ backgroundColor: "#F5F5F3" }}>
-      <div className="w-full max-w-lg mx-auto px-4" style={{ paddingTop: "max(env(safe-area-inset-top, 20px), 20px)", paddingBottom: "calc(env(safe-area-inset-bottom, 16px) + 96px)" }}>
+    <div className="w-full">
+      <div className="w-full max-w-lg mx-auto px-4" style={{ paddingTop: "8px", paddingBottom: "calc(env(safe-area-inset-bottom, 16px) + 96px)" }}>
 
         {/* ── Greeting ── */}
         <div className="mb-6">
@@ -63,33 +87,57 @@ export default function HomeScreen({ onStartBooking, onViewActivity, onOpenOrder
           </p>
         </div>
 
-        {/* ── Quick Book CTA ── */}
-        <button
-          onClick={onStartBooking}
-          className="w-full rounded-[22px] p-5 flex items-center gap-4 cursor-pointer active:scale-[0.98] transition-transform mb-6"
-          style={{
-            background: "linear-gradient(135deg, #040033 0%, #0A0070 50%, #1253FA 100%)",
-            boxShadow: "0 8px 32px rgba(18,83,250,0.25)",
-            border: "none",
-            textAlign: "left",
-          }}
-        >
+        {/* ── Booking: type tabs and a "where to" bar with scheduling inside it ── */}
+        <div className="mb-6">
+          <div className="flex" style={{ borderBottom: "1px solid #E8E8E5" }} role="tablist" aria-label="Booking type">
+            {([
+              { id: "on-demand" as const, label: "On-Demand", art: onDemandArt },
+              { id: "rental" as const, label: "Rental", art: rentalArt },
+            ]).map(({ id, label, art }) => {
+              const active = id === "on-demand";
+              return (
+                <button
+                  key={id}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => (id === "rental" ? onStartBooking({ category: "rental" }) : undefined)}
+                  className="flex-1 flex items-center justify-center gap-2 pt-1 pb-3 cursor-pointer relative"
+                  style={{ border: "none", background: "none" }}
+                >
+                  <img src={art} alt="" draggable={false} width={20} height={20} style={{ width: 20, height: 20, objectFit: "contain", mixBlendMode: "multiply" }} />
+                  <span style={{ fontFamily: "'Archivo', sans-serif", fontWeight: active ? 700 : 500, fontSize: "15px", color: active ? "#040033" : "#8A919C" }}>
+                    {label}
+                  </span>
+                  {active && <span className="absolute left-6 right-6 bottom-[-1px] rounded-t-full" style={{ height: "3px", backgroundColor: "#040033" }} />}
+                </button>
+              );
+            })}
+          </div>
+
           <div
-            className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
-            style={{ backgroundColor: "rgba(255,255,255,0.12)" }}
+            className="mt-4 flex items-center rounded-full"
+            style={{ backgroundColor: "white", border: "1.5px solid #E8E8E5", height: "56px", padding: "0 8px 0 0" }}
           >
-            <AddRounded sx={{ fontSize: 26, color: "white" }} />
+            <button
+              onClick={() => onStartBooking({ category })}
+              className="flex-1 flex items-center gap-3 h-full cursor-pointer active:opacity-70 transition-opacity text-left"
+              style={{ border: "none", background: "none", paddingLeft: "18px" }}
+            >
+              <SearchRounded sx={{ fontSize: 22, color: "#040033" }} />
+              <span style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "17px", color: "#626A76" }}>Where to?</span>
+            </button>
+            <button
+              onClick={() => onStartBooking({ category, openSchedule: true })}
+              className="flex items-center gap-1.5 rounded-full cursor-pointer active:scale-95 transition-transform"
+              style={{ backgroundColor: "#F5F5F3", border: "none", height: "40px", padding: "0 14px" }}
+            >
+              <CalendarMonthRounded sx={{ fontSize: 17, color: "#040033" }} />
+              <span style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "14px", color: "#040033" }}>
+                Later
+              </span>
+            </button>
           </div>
-          <div className="flex-1">
-            <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "18px", color: "white" }}>
-              Book a Truck
-            </span>
-            <p style={{ fontFamily: "'Courier Prime', monospace", fontSize: "12px", color: "rgba(255,255,255,0.6)", marginTop: "4px" }}>
-              Start a new delivery booking
-            </p>
-          </div>
-          <ChevronRightRounded sx={{ fontSize: 22, color: "rgba(255,255,255,0.5)" }} />
-        </button>
+        </div>
 
         {/* ── Active Trip (conditional) ── */}
         {hasActiveTrip && (
@@ -105,7 +153,7 @@ export default function HomeScreen({ onStartBooking, onViewActivity, onOpenOrder
               onClick={onOpenOrder}
               aria-label={`Open order ${ACTIVE_TRIP.orderId}`}
               className="w-full text-left rounded-[22px] p-5 mb-6 cursor-pointer active:scale-[0.99] transition-transform"
-              style={{ backgroundColor: "white", boxShadow: "0 2px 16px rgba(0,0,0,0.04)", border: "none" }}
+              style={{ backgroundColor: "white", border: "none" }}
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
@@ -192,37 +240,34 @@ export default function HomeScreen({ onStartBooking, onViewActivity, onOpenOrder
         )}
 
         {/* ── Quick Actions - Vehicle Cards ── */}
-        <div className="flex items-center justify-between mb-3">
-          <span style={{ fontFamily: "'Courier Prime', monospace", fontSize: "11px", color: "#626A76", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+        <div className="rounded-[26px] bg-white mb-6" style={{ padding: "18px 16px 16px" }}>
+          <p style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "19px", color: "#040033", lineHeight: 1.2, padding: "0 2px" }}>
             Quick Select Vehicle
-          </span>
-        </div>
-        <div
-          className="flex gap-3 pb-2 mb-6 overflow-x-auto"
-          style={{ scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch" }}
-        >
-          {VEHICLES.map((v) => (
-            <button
-              key={v.id}
-              onClick={onStartBooking}
-              className="flex-shrink-0 rounded-[18px] overflow-hidden cursor-pointer active:scale-[0.96] transition-transform"
-              style={{
-                width: "130px",
-                backgroundColor: "white",
-                boxShadow: "0 2px 12px rgba(0,0,0,0.04)",
-                border: "none",
-                scrollSnapAlign: "start",
-                textAlign: "center",
-              }}
-            >
-              <div className="w-full h-[80px] flex items-center justify-center" style={{ backgroundColor: "#F8F8F6" }}>
-                <img src={v.image} alt={v.name} className="h-[52px] object-contain" />
-              </div>
-              <div className="px-3 py-2.5">
-                <span style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "13px", color: "#040033" }}>{v.name}</span>
-              </div>
-            </button>
-          ))}
+          </p>
+          <div
+            className="flex gap-3 mt-4 overflow-x-auto"
+            style={{ scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", marginRight: "-16px", paddingRight: "16px", scrollbarWidth: "none" }}
+          >
+            {VEHICLES.map((v) => (
+              <button
+                key={v.id}
+                onClick={() => onStartBooking({ category, vehicle: v.id })}
+                className="flex-shrink-0 cursor-pointer active:scale-[0.97] transition-transform text-left"
+                style={{ width: "164px", border: "none", background: "none", padding: 0, scrollSnapAlign: "start" }}
+              >
+                <div className="relative overflow-hidden rounded-[22px]" style={{ height: "132px", backgroundColor: "#F5F5F3" }}>
+                  <img
+                    src={v.image}
+                    alt=""
+                    draggable={false}
+                    className="absolute left-1/2 object-contain"
+                    style={{ width: "176px", height: "132px", bottom: "-14px", transform: "translateX(-50%)" }}
+                  />
+                </div>
+                <p style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "15px", color: "#040033", padding: "10px 2px 0" }}>{v.name}</p>
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* ── Recent Trips ── */}
@@ -244,17 +289,23 @@ export default function HomeScreen({ onStartBooking, onViewActivity, onOpenOrder
             <div
               key={trip.id}
               className="rounded-[18px] p-4 flex items-center gap-3.5"
-              style={{ backgroundColor: "white", boxShadow: "0 2px 10px rgba(0,0,0,0.03)" }}
+              style={{ backgroundColor: "white" }}
             >
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: trip.status === "completed" ? "rgba(18,83,250,0.06)" : "rgba(107,114,128,0.06)" }}
-              >
-                {trip.status === "completed" ? (
-                  <CheckRounded sx={{ fontSize: 18, color: "#1253FA" }} />
-                ) : (
-                  <CloseRounded sx={{ fontSize: 18, color: "#6B7280" }} />
-                )}
+              {/* A small map tile, tinted by how the trip ended, with the status on a white disc. */}
+              <div className="relative w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden" style={{ backgroundColor: "#ECECE8" }}>
+                <StreetHint angle={trip.angle} />
+                <div
+                  aria-hidden
+                  className="absolute inset-0"
+                  style={{ backgroundColor: trip.status === "completed" ? "rgba(18,83,250,0.30)" : "rgba(107,114,128,0.34)", mixBlendMode: "multiply" }}
+                />
+                <span className="relative w-6 h-6 rounded-full bg-white flex items-center justify-center" style={{ boxShadow: "0 1px 4px rgba(4,0,51,0.22)" }}>
+                  {trip.status === "completed" ? (
+                    <CheckRounded sx={{ fontSize: 14, color: "#1253FA" }} />
+                  ) : (
+                    <CloseRounded sx={{ fontSize: 14, color: "#6B7280" }} />
+                  )}
+                </span>
               </div>
               <div className="flex-1 min-w-0">
                 <p className="truncate" style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "13px", color: "#040033" }}>

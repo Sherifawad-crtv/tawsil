@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import InsightStrip from "../../components/InsightStrip";
+import { ordersInsights } from "../../lib/insights";
 import { AddIcon } from "../../components/icons";
 import PageHeader from "../../components/PageHeader";
 import SearchInput from "../../components/SearchInput";
@@ -35,6 +37,7 @@ export default function OrdersList() {
   const [showCreate, setShowCreate] = useState(false);
 
   const roleOrders = useMemo(() => getOrdersForRole(orders, role), [orders, role]);
+  const insights = useMemo(() => ordersInsights(roleOrders, role), [roleOrders, role]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -77,6 +80,8 @@ export default function OrdersList() {
           ) : undefined
         }
       />
+
+      <InsightStrip label="Orders overview" insights={insights} />
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput value={search} onChange={setSearch} placeholder="Search by Order ID, client, or contractor…" />

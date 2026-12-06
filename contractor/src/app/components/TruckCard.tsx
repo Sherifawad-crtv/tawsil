@@ -1,49 +1,96 @@
+import { useMemo } from "react";
 import { useNavigate } from "react-router";
-import LocalShippingRounded from "./icons/LocalShippingRounded";
+import PersonRounded from "./icons/PersonRounded";
 import EventRounded from "./icons/EventRounded";
-import ChevronRightRounded from "./icons/ChevronRightRounded";
+import TaskAltRounded from "./icons/TaskAltRounded";
+import DistanceRounded from "./icons/DistanceRounded";
+import ExpiredPill from "./ExpiredPill";
+import { MONO, PersonRow, Stat, StatusPill, TripProgress, fleetStatus } from "./fleetCard";
+import { useDataStore } from "../lib/store";
+import { byId } from "../lib/selectors";
 import { truckTypeLabel } from "../lib/constants";
 import { formatDate, isExpired } from "../lib/format";
+import { VEHICLE_TILE_IMAGES } from "../lib/truckImages";
 import type { Truck } from "../lib/types";
 
-export default function TruckCard({ truck }: { truck: Truck }) {
+/**
+ * Fleet card for one truck: type and plate, live status, photo, current driver,
+ * progress of the current trip and a footer of lifetime figures. Tapping opens
+ * the truck; pass `interactive={false}` to show it as a header on that screen.
+ */
+export default function TruckCard({ truck, interactive = true }: { truck: Truck; interactive?: boolean }) {
   const navigate = useNavigate();
+  const { orders, drivers } = useDataStore();
   const expired = isExpired(truck.licenseExpiry);
 
+  const { trip, driver, tripsDone, kmDone } = useMemo(() => {
+    const mine = orders.filter((o) => o.truckId === truck.id);
+    const current = mine.find((o) => o.status === "In Progress") ?? mine.find((o) => o.status === "Assigned");
+    const done = mine.filter((o) => o.status === "Completed");
+    return {
+      trip: current,
+      driver: byId(drivers, current?.driverId),
+      tripsDone: done.length,
+      kmDone: done.reduce((sum, o) => sum + (o.km ?? 0), 0),
+    };
+  }, [orders, drivers, truck.id]);
+
   return (
-    <button
-      onClick={() => navigate(`/trucks/${truck.id}`)}
-      className="w-full text-left rounded-[20px] bg-white p-4 flex flex-col gap-2.5 cursor-pointer active:scale-[0.99] transition-transform"
+    <div
+      role={interactive ? "button" : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      onClick={interactive ? () => navigate(`/trucks/${truck.id}`) : undefined}
+      onKeyDown={interactive ? (e) => { if (e.key === "Enter" || e.key === " ") navigate(`/trucks/${truck.id}`); } : undefined}
+      className={`w-full text-left rounded-[20px] overflow-hidden bg-white ${interactive ? "cursor-pointer active:scale-[0.99] transition-transform" : ""}`}
       style={{
         border: expired ? "1.5px solid #DC2626" : "1.5px solid transparent",
-        boxShadow: expired ? "none" : "0 2px 14px rgba(0,0,0,0.04)",
+        boxShadow: expired ? "none" : "none",
       }}
     >
-      <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "#EAF0FE" }}>
-          <LocalShippingRounded sx={{ fontSize: 20, color: "#1253FA" }} />
+      <div className="flex items-start justify-between gap-3 px-5 pt-4">
+        <div className="min-w-0">
+          <p className="truncate" style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "15px", color: "#040033" }}>{truckTypeLabel(truck)}</p>
+          <p style={{ fontFamily: MONO, fontSize: "11px", color: "#626A76", marginTop: "2px" }}>{truck.plateNumber}</p>
         </div>
-        <div className="flex-1 min-w-0">
-          <p style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "15px", color: "#040033" }}>{truck.plateNumber}</p>
-          <p style={{ fontFamily: "'Archivo', sans-serif", fontSize: "12.5px", color: "#6B7280" }}>{truckTypeLabel(truck)}</p>
-        </div>
-        <ChevronRightRounded sx={{ fontSize: 20, color: "#626A76", flexShrink: 0 }} />
+        <StatusPill status={fleetStatus(truck.active, trip)} />
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <EventRounded sx={{ fontSize: 14, color: "#626A76" }} />
-        <span style={{ fontFamily: "'Courier Prime', monospace", fontSize: "11.5px", color: "#6B7280" }}>
-          Expires: {formatDate(truck.licenseExpiry)}
-        </span>
-        {expired && (
-          <span
-            className="rounded-full px-2 py-0.5"
-            style={{ backgroundColor: "#FDECEC", color: "#DC2626", fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: "10px" }}
-          >
-            EXPIRED
-          </span>
-        )}
+      <div className="mx-5 mt-2 flex items-center justify-center" style={{ height: "112px" }}>
+        <img
+          src={VEHICLE_TILE_IMAGES[truck.baseClass]}
+          alt=""
+          draggable={false}
+          className="object-contain"
+          style={{ width: "215px", maxHeight: "96px", filter: "drop-shadow(0 6px 7px rgba(4,0,51,0.16))" }}
+        />
       </div>
-    </button>
+
+      <PersonRow
+        avatar={
+          <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: driver ? "linear-gradient(135deg, #040033, #0A0070)" : "#F0F0EE" }}>
+            {driver ? (
+              <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "13px", color: "white" }}>{driver.name[0]}</span>
+            ) : (
+              <PersonRounded sx={{ fontSize: 17, color: "#626A76" }} />
+            )}
+          </div>
+        }
+        label="Driver"
+        name={driver ? driver.name : "Not on a trip"}
+        muted={!driver}
+        tripId={trip?.id}
+      />
+
+      {trip && <TripProgress trip={trip} />}
+
+      <div className="flex items-center justify-between gap-2 px-5 py-3 mt-3" style={{ borderTop: "1px solid #F0F0EE" }}>
+        <Stat icon={<EventRounded sx={{ fontSize: 14, color: expired ? "#DC2626" : "#626A76" }} />} color={expired ? "#DC2626" : undefined}>
+          {formatDate(truck.licenseExpiry)}
+        </Stat>
+        {expired && <ExpiredPill />}
+        <Stat icon={<TaskAltRounded sx={{ fontSize: 14, color: "#626A76" }} />}>{tripsDone} {tripsDone === 1 ? "trip" : "trips"}</Stat>
+        <Stat icon={<DistanceRounded sx={{ fontSize: 14, color: "#626A76" }} />}>{kmDone.toLocaleString()} km</Stat>
+      </div>
+    </div>
   );
 }

@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import { useRole } from "../../lib/RoleContext";
+import { contractorsInsights } from "../../lib/insights";
+import InsightStrip from "../../components/InsightStrip";
 import { useNavigate } from "react-router";
 import { AddIcon, DomainIcon } from "../../components/icons";
 import PageHeader from "../../components/PageHeader";
@@ -12,7 +15,9 @@ import { useDataStore } from "../../lib/store";
 import { getContractorStats } from "../../lib/selectors";
 
 export default function ContractorsList() {
-  const { contractors, drivers, vehicles } = useDataStore();
+  const { contractors, drivers, vehicles, orders } = useDataStore();
+  const { role } = useRole();
+  const insights = contractorsInsights(contractors, drivers, vehicles, orders, role);
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -31,6 +36,8 @@ export default function ContractorsList() {
           </Button>
         }
       />
+
+      <InsightStrip label="Contractors overview" insights={insights} />
 
       <SearchInput value={search} onChange={setSearch} placeholder="Search contractors…" />
 

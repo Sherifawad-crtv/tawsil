@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import { useRole } from "../../lib/RoleContext";
+import { driversInsights, vehiclesInsights } from "../../lib/insights";
+import InsightStrip from "../../components/InsightStrip";
 import PageHeader from "../../components/PageHeader";
 import Tabs from "../../components/Tabs";
 import SearchInput from "../../components/SearchInput";
@@ -13,7 +16,8 @@ const TABS = ["Drivers", "Vehicles"];
 type StatusFilter = "All" | "Active" | "Inactive";
 
 export default function Resources() {
-  const { drivers, vehicles, contractors } = useDataStore();
+  const { drivers, vehicles, contractors, orders } = useDataStore();
+  const { role } = useRole();
   const [tab, setTab] = useState("Drivers");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
   const [contractorFilter, setContractorFilter] = useState("All");
@@ -45,11 +49,15 @@ export default function Resources() {
     });
   }, [vehicles, contractors, contractorFilter, search]);
 
+  const insights = tab === "Drivers" ? driversInsights(drivers, orders, role) : vehiclesInsights(vehicles, orders, role);
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Resources" subtitle={`${drivers.length} drivers · ${vehicles.length} vehicles fleet-wide`} />
 
       <Tabs tabs={TABS} active={tab} onChange={setTab} />
+
+      <InsightStrip label={`${tab} overview`} insights={insights} />
 
       <div className="flex items-center gap-3 flex-wrap">
         {tab === "Vehicles" && (

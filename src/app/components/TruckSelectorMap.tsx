@@ -1,6 +1,7 @@
 import CheckRounded from "./icons/CheckRounded";
+import { haptic } from "../lib/haptics";
 import BookingTypeSelector from "./BookingTypeSelector";
-import type { BookingTypeState } from "./BookingTypeSelector";
+import type { BookingTypeState, BookingCategory } from "./BookingTypeSelector";
 import { INITIAL_BOOKING_STATE } from "./BookingTypeSelector";
 import VehicleCarouselSelectable from "./VehicleCarouselSelectable";
 import TruckConfigGrid from "./TruckConfigGrid";
@@ -16,57 +17,16 @@ import BiddingScreen from "./BiddingScreen";
 import type { Offer } from "./BiddingScreen";
 import IndividualSignup from "./onboarding/IndividualSignup";
 import { useState, useEffect, useRef } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import GoogleMap, { toLatLng } from "./GoogleMap";
 import ArrowBackIosNewRounded from "./icons/ArrowBackIosNewRounded";
 import NavigationRounded from "./icons/NavigationRounded";
 import CheckCircleRounded from "./icons/CheckCircleRounded";
 import { useAuth } from "../lib/AuthContext";
 
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-});
-
-const pickupIcon = L.divIcon({
-  className: "",
-  html: `<div style="width:14px;height:14px;border-radius:50%;background:#040033;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.25);"></div>`,
-  iconSize: [14, 14],
-  iconAnchor: [7, 7],
-});
-const dropoffIcon = L.divIcon({
-  className: "",
-  html: `<div style="width:14px;height:14px;border-radius:50%;background:#1253FA;border:3px solid white;box-shadow:0 2px 8px rgba(18,83,250,0.35);"></div>`,
-  iconSize: [14, 14],
-  iconAnchor: [7, 7],
-});
-
 const PICKUP: [number, number] = [25.204849, 55.270783];
 const DROPOFF: [number, number] = [25.117664, 55.200371];
-const ROUTE: [number, number][] = [
-  PICKUP, [25.198, 55.26], [25.185, 55.245], [25.17, 55.228], [25.155, 55.218], DROPOFF,
-];
-
-function LeafletMap() {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstance = useRef<L.Map | null>(null);
-  useEffect(() => {
-    if (!mapRef.current || mapInstance.current) return;
-    const map = L.map(mapRef.current, { center: [25.165, 55.238], zoom: 13, zoomControl: false, attributionControl: false });
-    mapInstance.current = map;
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png").addTo(map);
-    L.marker(PICKUP, { icon: pickupIcon }).addTo(map);
-    L.marker(DROPOFF, { icon: dropoffIcon }).addTo(map);
-    L.polyline(ROUTE, { color: "#040033", weight: 4, opacity: 0.8 }).addTo(map);
-    map.fitBounds([PICKUP, DROPOFF], { padding: [60, 60] });
-    return () => {
-      try { map.remove(); } catch (_) {}
-      mapInstance.current = null;
-    };
-  }, []);
-  return <div ref={mapRef} style={{ width: "100%", height: "100%" }} />;
+function BookingMap() {
+  return <GoogleMap start={toLatLng(PICKUP)} end={toLatLng(DROPOFF)} padding={{ top: 110, right: 50, bottom: 300, left: 50 }} />;
 }
 
 /* ───────────────────────────────────────────────
@@ -131,15 +91,15 @@ function useBottomSheet() {
    Individual skips both and goes straight from picking a vehicle to
    pickup/drop-off - Uber-style, one step shorter. */
 const STEP_TITLES_BUSINESS: { title: string; subtitle: string }[] = [
+  { title: "Pickup & Drop-off", subtitle: "Set your pickup and delivery locations." },
   { title: "Vehicle & Config", subtitle: "Select your truck type and cargo configuration." },
   { title: "Cargo Weight", subtitle: "Enter your cargo weight and delivery proof." },
-  { title: "Pickup & Drop-off", subtitle: "Set your pickup and delivery locations." },
   { title: "Review Booking", subtitle: "Verify all details before confirming." },
 ];
 
 const STEP_TITLES_INDIVIDUAL: { title: string; subtitle: string }[] = [
-  { title: "Choose a Ride", subtitle: "Pick the vehicle that fits your delivery." },
   { title: "Pickup & Drop-off", subtitle: "Set your pickup and delivery locations." },
+  { title: "Choose a Ride", subtitle: "Pick the vehicle that fits your delivery." },
   { title: "Review Booking", subtitle: "Verify all details before confirming." },
 ];
 
@@ -190,7 +150,6 @@ function CTAButton({ label, onClick, disabled }: { label: string; onClick: () =>
       className="w-full rounded-2xl flex items-center justify-center gap-2 active:scale-[0.97] cursor-pointer disabled:cursor-not-allowed"
       style={{
         backgroundColor: disabled ? "#D8D9D4" : "#1253FA",
-        boxShadow: disabled ? "none" : "0 4px 20px rgba(18,83,250,0.3)",
         padding: "16px",
         transition: "background-color 0.4s ease, box-shadow 0.4s ease, transform 0.2s ease",
       }}
@@ -272,67 +231,123 @@ function StepTransition({ stepKey, children }: { stepKey: number; children: Reac
 /* ── Confirmation Overlay ── */
 function ConfirmationOverlay({ onDone, offer }: { onDone: () => void; offer?: Offer | null }) {
   const [entered, setEntered] = useState(false);
+  // The booking is first sent to the chosen driver and only confirmed once they accept.
+  const [stage, setStage] = useState<"confirming" | "confirmed">("confirming");
+  const [orderId] = useState(() => `FLT-${Math.floor(Math.random() * 9000 + 1000)}`);
+  const confirmed = stage === "confirmed";
 
   useEffect(() => {
     const t0 = requestAnimationFrame(() => {
       requestAnimationFrame(() => setEntered(true));
     });
-    const t = setTimeout(onDone, 2400);
+    const t = setTimeout(() => setStage("confirmed"), 2800);
     return () => { cancelAnimationFrame(t0); clearTimeout(t); };
-  }, [onDone]);
+  }, []);
+
+  const fade = (delay: number) => ({
+    opacity: entered ? 1 : 0,
+    transform: entered ? "translateY(0)" : "translateY(10px)",
+    transition: `opacity 0.5s ease ${delay}s, transform 0.5s cubic-bezier(0.16,1,0.3,1) ${delay}s`,
+  });
+  const steps = [
+    { label: "Booking sent", done: true },
+    { label: "Driver confirming", done: confirmed },
+    { label: "Dispatch", done: confirmed },
+  ];
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 px-6"
       style={{
         backgroundColor: entered ? "rgba(255,255,255,0.97)" : "rgba(255,255,255,0)",
         backdropFilter: entered ? "blur(20px)" : "blur(0px)",
         transition: "background-color 0.6s cubic-bezier(0.16,1,0.3,1), backdrop-filter 0.6s ease-out",
       }}
     >
-      <div
-        className="w-20 h-20 rounded-full flex items-center justify-center"
-        style={{
-          backgroundColor: "rgba(18,83,250,0.1)",
-          opacity: entered ? 1 : 0,
-          transform: entered ? "scale(1)" : "scale(0.5)",
-          transition: "opacity 0.6s cubic-bezier(0.16,1,0.3,1) 0.15s, transform 0.6s cubic-bezier(0.16,1,0.3,1) 0.15s",
-        }}
-      >
-        <CheckRounded
-          sx={{
-            fontSize: 36,
-            color: "#1253FA",
-            opacity: entered ? 1 : 0,
-            transform: entered ? "scale(1)" : "scale(0.5)",
-            transition: "opacity 0.5s cubic-bezier(0.16,1,0.3,1) 0.4s, transform 0.5s cubic-bezier(0.16,1,0.3,1) 0.4s",
-          }}
-        />
+      <div className="relative w-24 h-24 flex items-center justify-center" style={fade(0.1)}>
+        {!confirmed && (
+          <span
+            className="absolute inset-0 rounded-full"
+            style={{ border: "3px solid rgba(18,83,250,0.15)", borderTopColor: "#1253FA", animation: "confirmSpin 0.9s linear infinite" }}
+          />
+        )}
+        <div
+          className="w-20 h-20 rounded-full flex items-center justify-center"
+          style={{ backgroundColor: confirmed ? "rgba(18,83,250,0.1)" : "#040033", transition: "background-color 0.4s ease" }}
+        >
+          {confirmed ? (
+            <CheckRounded sx={{ fontSize: 36, color: "#1253FA" }} />
+          ) : (
+            <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "24px", color: "white", letterSpacing: "0.04em" }}>
+              {offer?.initials ?? "…"}
+            </span>
+          )}
+        </div>
       </div>
-      <h1 style={{
-        fontFamily: "'Archivo Black', sans-serif", fontSize: "26px", color: "#040033",
-        opacity: entered ? 1 : 0,
-        transform: entered ? "translateY(0)" : "translateY(12px)",
-        transition: "opacity 0.5s ease 0.35s, transform 0.5s cubic-bezier(0.16,1,0.3,1) 0.35s",
-      }}>Booking Confirmed</h1>
-      <p style={{
-        fontFamily: "'Courier Prime', monospace", fontSize: "14px", color: "#6B7280",
-        opacity: entered ? 1 : 0,
-        transform: entered ? "translateY(0)" : "translateY(10px)",
-        transition: "opacity 0.5s ease 0.5s, transform 0.5s cubic-bezier(0.16,1,0.3,1) 0.5s",
-      }}>
-        {offer ? `${offer.driverName} is on the way · ${offer.etaMin} min` : "Your truck is being dispatched."}
+
+      <h1 style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "26px", color: "#040033", textAlign: "center", ...fade(0.2) }}>
+        {confirmed ? "Booking Confirmed" : offer ? `Confirming with ${offer.driverName}` : "Confirming your booking"}
+      </h1>
+      <p style={{ fontFamily: "'Courier Prime', monospace", fontSize: "14px", color: "#6B7280", textAlign: "center", ...fade(0.3) }}>
+        {confirmed
+          ? offer ? `${offer.driverName} is on the way · ${offer.etaMin} min` : "Your truck is being dispatched."
+          : "Waiting for the driver to accept your booking."}
       </p>
-      <div className="px-5 py-2.5 rounded-2xl" style={{
-        backgroundColor: "rgba(18,83,250,0.08)",
-        opacity: entered ? 1 : 0,
-        transform: entered ? "translateY(0)" : "translateY(10px)",
-        transition: "opacity 0.5s ease 0.65s, transform 0.5s cubic-bezier(0.16,1,0.3,1) 0.65s",
-      }}>
-        <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "16px", color: "#1253FA" }}>
-          Order #FLT-{Math.floor(Math.random() * 9000 + 1000)}
-        </span>
-      </div>
+
+      {confirmed ? (
+        <>
+          {offer && (
+            <div className="w-full max-w-sm rounded-[22px] p-4 flex items-center gap-3" style={{ backgroundColor: "white", border: "1px solid #E8E8E5", animation: "confirmIn 0.5s cubic-bezier(0.16,1,0.3,1)" }}>
+              <div className="flex items-center justify-center flex-shrink-0" style={{ width: "48px", height: "48px", borderRadius: "16px", backgroundColor: "#040033" }}>
+                <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "15px", color: "white", letterSpacing: "0.04em" }}>{offer.initials}</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: "15px", color: "#040033" }}>{offer.driverName}</p>
+                <p className="truncate" style={{ fontFamily: "'Courier Prime', monospace", fontSize: "11px", color: "#626A76", marginTop: "2px" }}>
+                  {offer.rating} ★ · {offer.vehicle}
+                </p>
+              </div>
+              <div className="text-right flex-shrink-0">
+                <p style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "18px", color: "#040033", lineHeight: 1 }}>EGP {offer.price}</p>
+                <p style={{ fontFamily: "'Courier Prime', monospace", fontSize: "10px", color: "#626A76", marginTop: "3px" }}>{offer.etaMin} min away</p>
+              </div>
+            </div>
+          )}
+          <div className="px-5 py-2.5 rounded-2xl" style={{ backgroundColor: "rgba(18,83,250,0.08)", animation: "confirmIn 0.5s cubic-bezier(0.16,1,0.3,1) 0.1s both" }}>
+            <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "16px", color: "#1253FA" }}>Order #{orderId}</span>
+          </div>
+          <button
+            onClick={onDone}
+            className="w-full max-w-sm rounded-2xl flex items-center justify-center active:scale-[0.97] cursor-pointer"
+            style={{ backgroundColor: "#1253FA", padding: "16px", border: "none", marginTop: "8px", animation: "confirmIn 0.5s cubic-bezier(0.16,1,0.3,1) 0.2s both", transition: "transform 0.2s ease" }}
+          >
+            <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "15px", color: "white", letterSpacing: "0.02em" }}>Done</span>
+          </button>
+        </>
+      ) : (
+        <div className="w-full max-w-sm flex flex-col gap-3 mt-2" style={fade(0.4)}>
+          {steps.map((st, i) => {
+            const current = !st.done && steps.slice(0, i).every((x) => x.done);
+            return (
+              <div key={st.label} className="flex items-center gap-3">
+                <div
+                  className="flex items-center justify-center flex-shrink-0 rounded-full"
+                  style={{ width: "22px", height: "22px", backgroundColor: st.done ? "#1253FA" : "transparent", border: st.done ? "none" : `2px solid ${current ? "#1253FA" : "#D8D9D4"}` }}
+                >
+                  {st.done ? <CheckRounded sx={{ fontSize: 14, color: "white" }} /> : current ? <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#1253FA", animation: "confirmPulse 1.2s ease-in-out infinite" }} /> : null}
+                </div>
+                <span style={{ fontFamily: "'Archivo', sans-serif", fontWeight: st.done || current ? 600 : 500, fontSize: "14px", color: st.done || current ? "#040033" : "#8A919C" }}>{st.label}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <style>{`
+        @keyframes confirmSpin { to { transform: rotate(360deg); } }
+        @keyframes confirmPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.4); } }
+        @keyframes confirmIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+      `}</style>
     </div>
   );
 }
@@ -340,7 +355,16 @@ function ConfirmationOverlay({ onDone, offer }: { onDone: () => void; offer?: Of
 /* ═════════════════════════════════════════��══════
    MAIN COMPONENT
    ════════════════════════════════════════════════ */
-export function TruckSelectorMap({ onBack }: { onBack?: () => void }) {
+export interface BookingPreset {
+  /** On-demand or rental, picked on Home. */
+  category: BookingCategory;
+  /** The "Later" pill was tapped: open the date and time picker straight away. */
+  openSchedule?: boolean;
+  /** A vehicle tapped on Home. */
+  vehicle?: string;
+}
+
+export function TruckSelectorMap({ onBack, preset }: { onBack?: () => void; preset?: BookingPreset }) {
   const { user, isGuest } = useAuth();
   // A guest (no user yet) is the non-B2B path by definition, so it gets the
   // same shorter individual flow - not just for the right copy, but because
@@ -352,9 +376,11 @@ export function TruckSelectorMap({ onBack }: { onBack?: () => void }) {
   const TOTAL_STEPS = isIndividual ? 3 : 4;
   const STEP_TITLES = isIndividual ? STEP_TITLES_INDIVIDUAL : STEP_TITLES_BUSINESS;
 
-  const [step, setStep] = useState(1);
-  const [prevStep, setPrevStep] = useState(1);
-  const [selected, setSelected] = useState<string>("pickup");
+  // Rental opens straight on the step that holds its scheduling (day / month pickers).
+  const firstStep = preset?.category === "rental" ? 2 : 1;
+  const [step, setStep] = useState(firstStep);
+  const [prevStep, setPrevStep] = useState(firstStep);
+  const [selected, setSelected] = useState<string>(preset?.vehicle ?? "pickup");
   const [config, setConfig] = useState<string>("closed");
   const [weightKg, setWeightKg] = useState(0);
   const [schedule, setSchedule] = useState<{ mode: "now" | "schedule"; date?: Date; time?: string }>({ mode: "now" });
@@ -366,9 +392,20 @@ export function TruckSelectorMap({ onBack }: { onBack?: () => void }) {
   const [showRegisterGate, setShowRegisterGate] = useState(false);
   const [acceptedOffer, setAcceptedOffer] = useState<Offer | null>(null);
   const [clientOffer, setClientOffer] = useState<number | null>(null);
-  const [showScheduleModal, setShowScheduleModal] = useState(false);
-  const [bookingType, setBookingType] = useState<BookingTypeState>(INITIAL_BOOKING_STATE);
+  const startsLater = !!preset?.openSchedule && preset.category === "on-demand";
+  const [showScheduleModal, setShowScheduleModal] = useState(startsLater);
+  const [bookingType, setBookingType] = useState<BookingTypeState>({
+    ...INITIAL_BOOKING_STATE,
+    category: preset?.category ?? INITIAL_BOOKING_STATE.category,
+    onDemandMode: startsLater ? "schedule" : "now",
+  });
   const { snapFraction, sheetEl, onPointerDown, onPointerMove, onPointerUp, expandTo } = useBottomSheet();
+
+  // Booking starts at "where to", which needs room: open the sheet part-way.
+  useEffect(() => {
+    expandTo(preset?.category === "rental" ? SNAP_FULL : SNAP_MID);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const currentStep = STEP_TITLES[step - 1];
 
@@ -385,11 +422,13 @@ export function TruckSelectorMap({ onBack }: { onBack?: () => void }) {
     if (step < TOTAL_STEPS) {
       goTo(step + 1);
     } else if (isGuest) {
+      haptic("light");
       // Order's complete, but a guest hasn't registered yet - gate it here,
       // before live bidding opens and starts showing driver prices.
       setShowRegisterGate(true);
     } else {
       // Final step - open live bidding
+      haptic("light");
       setShowBidding(true);
     }
   };
@@ -409,6 +448,7 @@ export function TruckSelectorMap({ onBack }: { onBack?: () => void }) {
     <>
       {/* ── Booking Type Selector ── */}
       <BookingTypeSelector
+        simple={!!preset}
         state={bookingType}
         onChange={(newState) => {
           setBookingType(newState);
@@ -525,11 +565,11 @@ export function TruckSelectorMap({ onBack }: { onBack?: () => void }) {
   const renderStepContent = () => {
     switch (step) {
       case 1:
-        return vehicleStepContent;
+        return pickupDropoffContent;
       case 2:
-        return isIndividual ? pickupDropoffContent : weightStepContent;
+        return vehicleStepContent;
       case 3:
-        return isIndividual ? reviewContent : pickupDropoffContent;
+        return isIndividual ? reviewContent : weightStepContent;
       case 4:
         return reviewContent;
       default:
@@ -573,8 +613,8 @@ export function TruckSelectorMap({ onBack }: { onBack?: () => void }) {
   const fabBottom = `calc(${snapFraction * 100}dvh + 16px)`;
 
   return (
-    <div className="relative w-full overflow-hidden" style={{ height: "100dvh", backgroundColor: "#F5F5F3" }}>
-      <div className="absolute inset-0 z-0"><LeafletMap /></div>
+    <div className="fixed inset-0 w-full overflow-hidden" style={{ backgroundColor: "#F5F5F3" }}>
+      <div className="absolute inset-0 z-0"><BookingMap /></div>
       <TopBar onBack={onBack} />
       <LocationFAB bottomOffset={fabBottom} />
 
@@ -622,9 +662,9 @@ export function TruckSelectorMap({ onBack }: { onBack?: () => void }) {
 
         {/* Sticky CTA */}
         <div
-          className="flex-shrink-0 px-4 pt-3"
+          className="flex-shrink-0 px-4 pt-2.5"
           style={{
-            paddingBottom: "max(env(safe-area-inset-bottom, 20px), 20px)",
+            paddingBottom: "max(env(safe-area-inset-bottom, 0px), 12px)",
             borderTop: "1px solid rgba(232,232,229,0.6)",
             backgroundColor: "#F5F5F3",
           }}
@@ -646,6 +686,9 @@ export function TruckSelectorMap({ onBack }: { onBack?: () => void }) {
 
       {showBidding && (
         <BiddingScreen
+          vehicleId={selected}
+          start={toLatLng(PICKUP)}
+          end={toLatLng(DROPOFF)}
           initialOffer={clientOffer ?? undefined}
           onCancel={() => setShowBidding(false)}
           onAccept={(offer) => {
@@ -659,7 +702,7 @@ export function TruckSelectorMap({ onBack }: { onBack?: () => void }) {
       {showConfirmation && (
         <ConfirmationOverlay
           offer={acceptedOffer}
-          onDone={() => { setShowConfirmation(false); setAcceptedOffer(null); goTo(1); }}
+          onDone={() => { setShowConfirmation(false); setAcceptedOffer(null); goTo(1); onBack?.(); }}
         />
       )}
 

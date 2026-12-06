@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { haptic } from "../lib/haptics";
 import AccessTimeRounded from "./icons/AccessTimeRounded";
 import CalendarMonthRounded from "./icons/CalendarMonthRounded";
 import BoltRounded from "./icons/BoltRounded";
@@ -89,7 +90,7 @@ export function ScheduleToggle({
       {mode === "now" && (
         <div
           className="flex items-center gap-4 px-5 py-4 rounded-2xl mt-3"
-          style={{ backgroundColor: "white", boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}
+          style={{ backgroundColor: "white" }}
         >
           <div
             className="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0"
@@ -152,13 +153,14 @@ export function ScheduleModal({
   const handleClose = () => {
     setExiting(true);
     setEntered(false);
-    setTimeout(() => onClose(), 350);
+    setTimeout(() => onClose(), 260);
   };
 
   const handleConfirm = () => {
+    haptic("light");
     setExiting(true);
     setEntered(false);
-    setTimeout(() => onConfirm({ date: selectedDate, time: selectedTime }), 300);
+    setTimeout(() => onConfirm({ date: selectedDate, time: selectedTime }), 260);
   };
 
   const daysInMonth = getDaysInMonth(viewYear, viewMonth);
@@ -199,7 +201,7 @@ export function ScheduleModal({
       style={{
         backgroundColor: entered ? "rgba(4,0,51,0.5)" : "rgba(4,0,51,0)",
         backdropFilter: entered ? "blur(8px)" : "blur(0px)",
-        transition: "background-color 0.4s cubic-bezier(0.16,1,0.3,1), backdrop-filter 0.4s ease-out",
+        transition: entered ? "background-color 0.26s ease-out, backdrop-filter 0.26s ease-out" : "background-color 0.24s ease-in, backdrop-filter 0.24s ease-in",
       }}
       onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
     >
@@ -212,7 +214,7 @@ export function ScheduleModal({
           overflow: "hidden",
           transform: entered ? "translateY(0)" : "translateY(100%)",
           opacity: entered ? 1 : 0,
-          transition: "transform 0.5s cubic-bezier(0.16,1,0.3,1), opacity 0.4s ease-out",
+          transition: entered ? "transform 420ms var(--spring), opacity 0.2s ease-out" : "transform 240ms var(--ease-in), opacity 0.24s ease-in",
         }}
       >
         {/* Header */}
@@ -234,7 +236,7 @@ export function ScheduleModal({
           {/* Calendar card */}
           <div
             className="rounded-2xl mb-4 overflow-hidden"
-            style={{ backgroundColor: "white", boxShadow: "0 2px 12px rgba(0,0,0,0.05)" }}
+            style={{ backgroundColor: "white" }}
           >
             {/* Month nav */}
             <div className="flex items-center justify-between px-5 pt-4 pb-2">
@@ -323,7 +325,7 @@ export function ScheduleModal({
           {/* Time picker card */}
           <div
             className="rounded-2xl overflow-hidden mb-4"
-            style={{ backgroundColor: "white", boxShadow: "0 2px 12px rgba(0,0,0,0.05)" }}
+            style={{ backgroundColor: "white" }}
           >
             <div className="px-5 pt-4 pb-2 flex items-center gap-2">
               <AccessTimeRounded sx={{ fontSize: 14, color: "#040033" }} />
@@ -375,7 +377,6 @@ export function ScheduleModal({
             className="w-full rounded-2xl flex items-center justify-center gap-2 active:scale-[0.97] cursor-pointer"
             style={{
               backgroundColor: "#1253FA",
-              boxShadow: "0 4px 20px rgba(18,83,250,0.3)",
               padding: "16px",
               transition: "transform 0.2s ease",
             }}

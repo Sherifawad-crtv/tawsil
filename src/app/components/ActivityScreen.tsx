@@ -1,12 +1,16 @@
 import { useState } from "react";
+import { haptic } from "../lib/haptics";
 import CalendarMonthRounded from "./icons/CalendarMonthRounded";
 import AccessTimeRounded from "./icons/AccessTimeRounded";
 import ReplayRounded from "./icons/ReplayRounded";
 import InboxRounded from "./icons/InboxRounded";
+import { VEHICLES } from "./VehicleCarouselSelectable";
+import ChevronRightRounded from "./icons/ChevronRightRounded";
+import TripDetailsScreen from "./TripDetailsScreen";
 
 type TabId = "active" | "completed" | "cancelled";
 
-interface Trip {
+export interface Trip {
   id: string;
   orderId: string;
   from: string;
@@ -63,11 +67,16 @@ function StatusBadge({ status }: { status: Trip["status"] }) {
   );
 }
 
-function TripCard({ trip, onReorder }: { trip: Trip; onReorder: () => void }) {
+function TripCard({ trip, onReorder, onOpen }: { trip: Trip; onReorder: () => void; onOpen: () => void }) {
   return (
     <div
-      className="rounded-[20px] overflow-hidden"
-      style={{ backgroundColor: "white", boxShadow: "0 2px 14px rgba(0,0,0,0.04)" }}
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onOpen(); }}
+      aria-label={`Open trip ${trip.orderId}`}
+      className="rounded-[20px] overflow-hidden cursor-pointer active:scale-[0.99] transition-transform"
+      style={{ backgroundColor: "white" }}
     >
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-4 pb-3">
@@ -80,9 +89,30 @@ function TripCard({ trip, onReorder }: { trip: Trip; onReorder: () => void }) {
           </span>
           <StatusBadge status={trip.status} />
         </div>
-        <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "15px", color: "#040033" }}>
+        <span className="flex items-center gap-1" style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "15px", color: "#040033" }}>
           {trip.price}
+          <ChevronRightRounded sx={{ fontSize: 18, color: "#626A76" }} />
         </span>
+      </div>
+
+      {/* Truck used */}
+      <div className="flex items-center gap-3 px-5 pb-1">
+        <div className="flex items-center justify-center flex-shrink-0" style={{ width: "104px", height: "88px" }}>
+          {VEHICLES.find((v) => v.name === trip.vehicle) && (
+            <img
+              src={VEHICLES.find((v) => v.name === trip.vehicle)!.image}
+              alt={`${trip.vehicle} truck`}
+              draggable={false}
+              className="object-contain"
+              style={{ width: "104px", height: "104px", filter: "drop-shadow(0 4px 5px rgba(4,0,51,0.14))" }}
+            />
+          )}
+        </div>
+        <div className="min-w-0">
+          <p style={{ fontFamily: "'Courier Prime', monospace", fontSize: "10px", color: "#626A76", letterSpacing: "0.06em", textTransform: "uppercase" }}>Truck used</p>
+          <p style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "15px", color: "#040033", marginTop: "1px" }}>{trip.vehicle}</p>
+          <p style={{ fontFamily: "'Courier Prime', monospace", fontSize: "11px", color: "#626A76" }}>{trip.config} · {trip.weight}</p>
+        </div>
       </div>
 
       {/* Route */}
@@ -122,12 +152,6 @@ function TripCard({ trip, onReorder }: { trip: Trip; onReorder: () => void }) {
           <AccessTimeRounded sx={{ fontSize: 12, color: "#626A76" }} />
           <span style={{ fontFamily: "'Courier Prime', monospace", fontSize: "10px", color: "#6B7280" }}>{trip.time}</span>
         </div>
-        <span className="px-2 py-0.5 rounded-lg" style={{ fontFamily: "'Courier Prime', monospace", fontSize: "9px", color: "#6B7280", backgroundColor: "#F0F0EE", textTransform: "uppercase" }}>
-          {trip.vehicle}
-        </span>
-        <span className="px-2 py-0.5 rounded-lg" style={{ fontFamily: "'Courier Prime', monospace", fontSize: "9px", color: "#6B7280", backgroundColor: "#F0F0EE" }}>
-          {trip.weight}
-        </span>
       </div>
 
       {/* Active trip: driver + ETA */}
@@ -152,7 +176,7 @@ function TripCard({ trip, onReorder }: { trip: Trip; onReorder: () => void }) {
       {(trip.status === "completed" || trip.status === "cancelled") && (
         <div className="px-5 pb-4 pt-1">
           <button
-            onClick={onReorder}
+            onClick={(e) => { e.stopPropagation(); onReorder(); }}
             className="w-full py-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97] transition-transform"
             style={{
               backgroundColor: "#040033",
@@ -172,6 +196,7 @@ function TripCard({ trip, onReorder }: { trip: Trip; onReorder: () => void }) {
 
 export default function ActivityScreen() {
   const [activeTab, setActiveTab] = useState<TabId>("active");
+  const [openTrip, setOpenTrip] = useState<Trip | null>(null);
 
   const filtered = TRIPS.filter((t) => {
     if (activeTab === "active") return t.status === "active";
@@ -193,9 +218,24 @@ export default function ActivityScreen() {
 
         {/* ── Tabs ── */}
         <div
-          className="flex rounded-2xl p-1 mb-6"
+          className="relative flex rounded-2xl p-1 mb-6"
           style={{ backgroundColor: "#E8E8E5" }}
         >
+          {/* The white pill slides to the chosen tab instead of jumping. */}
+          <div
+            aria-hidden
+            className="absolute rounded-xl"
+            style={{
+              top: 4,
+              bottom: 4,
+              left: 4,
+              width: `calc((100% - 8px) / ${TABS.length})`,
+              backgroundColor: "white",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+              transform: `translateX(${Math.max(0, TABS.findIndex((t) => t.id === activeTab)) * 100}%)`,
+              transition: "transform 380ms var(--spring)",
+            }}
+          />
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             const count = TRIPS.filter((t) => {
@@ -206,13 +246,12 @@ export default function ActivityScreen() {
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className="flex-1 py-2.5 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-all"
-                style={{
-                  backgroundColor: isActive ? "white" : "transparent",
-                  boxShadow: isActive ? "0 2px 8px rgba(0,0,0,0.06)" : "none",
-                  border: "none",
+                onClick={() => {
+                  if (!isActive) haptic("selection");
+                  setActiveTab(tab.id);
                 }}
+                className="relative flex-1 py-2.5 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                style={{ backgroundColor: "transparent", border: "none" }}
               >
                 <span
                   style={{
@@ -247,7 +286,7 @@ export default function ActivityScreen() {
         <div className="flex flex-col gap-4">
           {filtered.length > 0 ? (
             filtered.map((trip) => (
-              <TripCard key={trip.id} trip={trip} onReorder={() => {}} />
+              <TripCard key={trip.id} trip={trip} onReorder={() => {}} onOpen={() => setOpenTrip(trip)} />
             ))
           ) : (
             <div className="flex flex-col items-center justify-center py-16 gap-4">
@@ -267,6 +306,8 @@ export default function ActivityScreen() {
           )}
         </div>
       </div>
+
+      {openTrip && <TripDetailsScreen trip={openTrip} onClose={() => setOpenTrip(null)} onReorder={() => setOpenTrip(null)} />}
 
       <style>{`
         @keyframes pulse {

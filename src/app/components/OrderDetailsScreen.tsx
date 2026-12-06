@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import GoogleMap, { toLatLng } from "./GoogleMap";
 import ArrowBackIosNewRounded from "./icons/ArrowBackIosNewRounded";
 import MoreVertRounded from "./icons/MoreVertRounded";
 import AcUnitRounded from "./icons/AcUnitRounded";
@@ -22,9 +21,10 @@ import VerifiedRounded from "./icons/VerifiedRounded";
 import IosShareRounded from "./icons/IosShareRounded";
 import ReportProblemRounded from "./icons/ReportProblemRounded";
 import CloseRounded from "./icons/CloseRounded";
+import { useSheetExit } from "../lib/useSheetExit";
+import { haptic } from "../lib/haptics";
 import RefreshRounded from "./icons/RefreshRounded";
 import VerticalAlignTopRounded from "./icons/VerticalAlignTopRounded";
-import { useStatusBar } from "../lib/statusBar";
 
 /* ─────────── Mock data ─────────── */
 const ORDER = {
@@ -86,45 +86,17 @@ const STATUS_ORDER: OrderStatus[] = ["Pending", "Accepted", "Assigned", "In Prog
 const TEMP_SPARK = [-17.8, -17.9, -18.1, -18.0, -17.7, -17.5, -17.6, -17.4, -17.5, -17.4, -17.3, -17.4, -17.6, -17.5, -17.4, -17.3, -17.4, -17.5, -17.4, -17.4, -17.3, -17.4, -17.5, -17.4];
 
 /* ─────────── Map ─────────── */
-const pickupIcon = L.divIcon({
-  className: "",
-  html: `<div style="width:28px;height:28px;border-radius:50%;background:white;display:flex;align-items:center;justify-content:center;border:3px solid #040033;box-shadow:0 2px 10px rgba(0,0,0,0.18);font-family:'Archivo Black',sans-serif;font-size:11px;color:#040033">1</div>`,
-  iconSize: [28, 28],
-  iconAnchor: [14, 14],
-});
-const dropoffIcon = L.divIcon({
-  className: "",
-  html: `<div style="width:28px;height:28px;border-radius:50%;background:#1253FA;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 12px rgba(18,83,250,0.4);font-family:'Archivo Black',sans-serif;font-size:11px;color:white">2</div>`,
-  iconSize: [28, 28],
-  iconAnchor: [14, 14],
-});
-const truckIcon = L.divIcon({
-  className: "",
-  html: `<div style="width:18px;height:18px;border-radius:50%;background:#1253FA;border:4px solid white;box-shadow:0 0 0 4px rgba(18,83,250,0.25),0 2px 12px rgba(18,83,250,0.5);"></div>`,
-  iconSize: [18, 18],
-  iconAnchor: [9, 9],
-});
-
 function MapHero({ expanded }: { expanded: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inst = useRef<L.Map | null>(null);
-  useEffect(() => {
-    if (!ref.current || inst.current) return;
-    const map = L.map(ref.current, { zoomControl: false, attributionControl: false, dragging: expanded, touchZoom: expanded, scrollWheelZoom: false });
-    inst.current = map;
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png").addTo(map);
-    L.marker(ORDER.pickup.coords, { icon: pickupIcon }).addTo(map);
-    L.marker(ORDER.dropoff.coords, { icon: dropoffIcon }).addTo(map);
-    L.marker(ORDER.truckPos, { icon: truckIcon }).addTo(map);
-    L.polyline([ORDER.pickup.coords, ORDER.truckPos, ORDER.dropoff.coords], { color: "#040033", weight: 4, opacity: 0.85, dashArray: "1, 8", lineCap: "round" }).addTo(map);
-    map.fitBounds([ORDER.pickup.coords, ORDER.dropoff.coords], { padding: [50, 50] });
-    return () => { try { map.remove(); } catch (_) {} inst.current = null; };
-  }, [expanded]);
-  useEffect(() => {
-    if (!inst.current) return;
-    inst.current.invalidateSize();
-  }, [expanded]);
-  return <div ref={ref} style={{ width: "100%", height: "100%" }} />;
+  return (
+    <GoogleMap
+      start={toLatLng(ORDER.pickup.coords)}
+      end={toLatLng(ORDER.dropoff.coords)}
+      vehicle={toLatLng(ORDER.truckPos)}
+      pins="numbered"
+      interactive={expanded}
+      padding={{ top: 50, right: 50, bottom: 50, left: 50 }}
+    />
+  );
 }
 
 /* ─────────── Small components ─────────── */
@@ -144,7 +116,7 @@ function SectionHeader({ icon, label, accent, right }: { icon: React.ReactNode; 
 
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`rounded-3xl p-4 ${className}`} style={{ backgroundColor: "white", boxShadow: "0 2px 14px rgba(4,0,51,0.05)" }}>
+    <div className={`rounded-3xl p-4 ${className}`} style={{ backgroundColor: "white" }}>
       {children}
     </div>
   );
@@ -205,7 +177,6 @@ function ContextualCTA({ status, onAction }: { status: OrderStatus; onAction: ()
       className="w-full rounded-2xl flex items-center justify-center active:scale-[0.97] cursor-pointer disabled:cursor-not-allowed"
       style={{
         backgroundColor: disabled ? "#D8D9D4" : "#1253FA",
-        boxShadow: disabled ? "none" : "0 4px 18px rgba(18,83,250,0.28)",
         padding: "14px",
         border: "none",
         transition: "transform 0.2s ease",
@@ -336,23 +307,25 @@ function WaypointRow({ idx, type, status, name, address, addrLang, contact }: {
 /* ─────────── Cancel modal (typed confirm) ─────────── */
 function CancelModal({ onClose, onConfirm }: { onClose: () => void; onConfirm: () => void }) {
   const [val, setVal] = useState("");
+  const { closing, close } = useSheetExit();
+  const dismiss = () => close(onClose);
   const matches = val.trim() === ORDER.id;
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center"
+      className={`fixed inset-0 z-[70] flex items-end justify-center ${closing ? "mo-backdrop-out" : "mo-backdrop-in"}`}
       style={{ backgroundColor: "rgba(4,0,51,0.55)", backdropFilter: "blur(8px)" }}
-      onClick={onClose}
+      onClick={dismiss}
     >
       <div
-        className="w-full rounded-t-3xl p-6"
-        style={{ backgroundColor: "#F5F5F3", animation: "slideIn 0.4s cubic-bezier(0.16,1,0.3,1)" }}
+        className={`w-full rounded-t-3xl p-6 ${closing ? "mo-sheet-out" : "mo-sheet-in"}`}
+        style={{ backgroundColor: "#F5F5F3" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between mb-3">
           <div className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{ backgroundColor: "rgba(220,38,38,0.1)" }}>
             <ReportProblemRounded sx={{ fontSize: 22, color: "#DC2626" }} />
           </div>
-          <button onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer" style={{ backgroundColor: "white", border: "none" }}>
+          <button onClick={dismiss} aria-label="Close" className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer" style={{ backgroundColor: "white", border: "none" }}>
             <CloseRounded sx={{ fontSize: 16, color: "#040033" }} />
           </button>
         </div>
@@ -383,11 +356,14 @@ function CancelModal({ onClose, onConfirm }: { onClose: () => void; onConfirm: (
           }}
         />
         <div className="flex gap-2 mt-4">
-          <button onClick={onClose} className="flex-1 rounded-2xl active:scale-[0.97] cursor-pointer" style={{ backgroundColor: "white", border: "1px solid #E8E8E5", padding: "14px" }}>
+          <button onClick={dismiss} className="flex-1 rounded-2xl active:scale-[0.97] cursor-pointer" style={{ backgroundColor: "white", border: "1px solid #E8E8E5", padding: "14px" }}>
             <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "13px", color: "#040033" }}>Keep Order</span>
           </button>
           <button
-            onClick={onConfirm}
+            onClick={() => {
+              haptic("warning");
+              close(onConfirm);
+            }}
             disabled={!matches}
             className="flex-1 rounded-2xl active:scale-[0.97] cursor-pointer disabled:cursor-not-allowed"
             style={{
@@ -435,6 +411,7 @@ function usePullToRefresh(onRefresh: () => Promise<void> | void) {
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const startY = useRef<number | null>(null);
+  const armed = useRef(false);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
 
   const onTouchStart = (e: React.TouchEvent) => {
@@ -443,15 +420,23 @@ function usePullToRefresh(onRefresh: () => Promise<void> | void) {
   const onTouchMove = (e: React.TouchEvent) => {
     if (startY.current == null) return;
     const dy = e.touches[0].clientY - startY.current;
-    if (dy > 0) setPull(Math.min(80, dy * 0.55));
+    if (dy > 0) {
+      const next = Math.min(80, dy * 0.55);
+      // One tick as the pull reaches the point where letting go will refresh.
+      if (next > 50 && !armed.current) haptic("selection");
+      armed.current = next > 50;
+      setPull(next);
+    }
   };
   const onTouchEnd = async () => {
     if (pull > 50) {
       setRefreshing(true);
       await onRefresh();
       setRefreshing(false);
+      haptic("success");
     }
     setPull(0);
+    armed.current = false;
     startY.current = null;
   };
   return { pull, refreshing, scrollerRef, onTouchStart, onTouchMove, onTouchEnd };
@@ -522,14 +507,14 @@ export default function OrderDetailsScreen({ onBack }: { onBack: () => void }) {
           borderBottom: "1px solid rgba(232,232,229,0.6)",
         }}
       >
-        <button onClick={onBack} aria-label="Back" className="w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer active:scale-90" style={{ backgroundColor: "white", boxShadow: "0 1px 6px rgba(0,0,0,0.05)", border: "none" }}>
+        <button onClick={onBack} aria-label="Back" className="w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer active:scale-90" style={{ backgroundColor: "white", border: "none" }}>
           <ArrowBackIosNewRounded sx={{ fontSize: 16, color: "#040033" }} />
         </button>
         <div className="flex flex-col items-center">
           <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "15px", color: "#040033" }}>Order Details</span>
           <span style={{ fontFamily: "'Courier Prime', monospace", fontSize: "10px", color: "#6B7280", letterSpacing: "0.04em" }}>{ORDER.id}</span>
         </div>
-        <button onClick={() => setMenuOpen(true)} aria-label="More options" className="w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer active:scale-90" style={{ backgroundColor: "white", boxShadow: "0 1px 6px rgba(0,0,0,0.05)", border: "none" }}>
+        <button onClick={() => setMenuOpen(true)} aria-label="More options" className="w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer active:scale-90" style={{ backgroundColor: "white", border: "none" }}>
           <MoreVertRounded sx={{ fontSize: 18, color: "#040033" }} />
         </button>
       </div>
@@ -772,7 +757,6 @@ function PersonRow({ role, name, contact }: { role: string; name: string; contac
 }
 
 function FullscreenMap({ onClose }: { onClose: () => void }) {
-  useStatusBar("#FFFFFF");
   return (
     <div className="fixed inset-0 z-[65]" style={{ backgroundColor: "white" }}>
       <div className="absolute inset-0">

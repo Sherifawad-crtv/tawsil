@@ -1,4 +1,7 @@
 import { useState } from "react";
+import InsightStrip from "../../components/InsightStrip";
+import { monthlyInsights } from "../../lib/insights";
+import { useRole } from "../../lib/RoleContext";
 import { useNavigate } from "react-router";
 import { AddIcon, EventIcon } from "../../components/icons";
 import PageHeader from "../../components/PageHeader";
@@ -12,6 +15,8 @@ import { byId } from "../../lib/selectors";
 
 export default function MonthlyOrdersList() {
   const { monthlyOrders, clients, contractors } = useDataStore();
+  const { role } = useRole();
+  const insights = monthlyInsights(monthlyOrders, role);
   const navigate = useNavigate();
   const [showCreate, setShowCreate] = useState(false);
 
@@ -26,6 +31,8 @@ export default function MonthlyOrdersList() {
           </Button>
         }
       />
+
+      <InsightStrip label="Monthly orders overview" insights={insights} />
 
       <Table aria-label="Monthly contracts" onRowAction={(key) => navigate(`/monthly-orders/${key}`)}>
         <TableHeader>

@@ -1,3 +1,5 @@
+import { haptic } from "../lib/haptics";
+import { useSheetExit } from "../lib/useSheetExit";
 /** Bottom-sheet "are you sure?" for hard-to-reverse actions - same shape as the contractor/driver apps' ConfirmSheet. */
 export default function ConfirmSheet({
   title,
@@ -14,14 +16,16 @@ export default function ConfirmSheet({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { closing, close } = useSheetExit();
+  const dismiss = () => close(onCancel);
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center"
+      className={`fixed inset-0 z-[70] flex items-end justify-center ${closing ? "mo-backdrop-out" : "mo-backdrop-in"}`}
       style={{ backgroundColor: "rgba(4,0,51,0.4)", backdropFilter: "blur(6px)" }}
-      onClick={onCancel}
+      onClick={dismiss}
     >
       <div
-        className="relative w-full max-w-lg rounded-t-[28px] p-5 flex flex-col gap-4"
+        className={`relative w-full max-w-lg rounded-t-[28px] p-5 flex flex-col gap-4 ${closing ? "mo-sheet-out" : "mo-sheet-in"}`}
         style={{ backgroundColor: "white", paddingBottom: "max(calc(env(safe-area-inset-bottom, 16px) + 16px), 32px)" }}
         onClick={(e) => e.stopPropagation()}
         role="alertdialog"
@@ -36,14 +40,17 @@ export default function ConfirmSheet({
         </div>
         <div className="flex flex-col gap-2.5">
           <button
-            onClick={onConfirm}
+            onClick={() => {
+              haptic("warning");
+              onConfirm();
+            }}
             className="w-full rounded-2xl cursor-pointer active:scale-[0.97]"
             style={{ backgroundColor: "#DC2626", padding: "15px", border: "none", transition: "transform 0.2s ease" }}
           >
             <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: "14px", color: "white" }}>{confirmLabel}</span>
           </button>
           <button
-            onClick={onCancel}
+            onClick={dismiss}
             className="w-full rounded-2xl cursor-pointer active:scale-[0.97]"
             style={{ backgroundColor: "#F5F5F3", padding: "15px", border: "none", transition: "transform 0.2s ease" }}
           >

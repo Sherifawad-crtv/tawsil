@@ -185,6 +185,8 @@ export interface HomeMetrics {
 
 export interface CurrentUser {
   name: string;
+  /** What this account may see and do (see lib/selectors.ts for the rules). Comes with the sign-in, not from a switch in the UI. */
+  role: Role;
   email: string;
   phone: string;
   title: string;

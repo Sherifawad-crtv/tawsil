@@ -126,6 +126,7 @@ export const SAVED_LOCATIONS: SavedLocation[] = [
  */
 export const CURRENT_USER: CurrentUser = {
   name: "Ahmed Khan",
+  role: "Sales",
   email: "ahmed@tawsil.com",
   phone: "+20 100 555 0000",
   title: "Operations Lead",

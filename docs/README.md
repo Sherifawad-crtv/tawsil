@@ -21,7 +21,7 @@ Four specs, one folder each. Every folder has the same layout:
 2. Copy the spec folder you are building into your project, or point Claude Code at it.
 3. Prompt it like this:
 
-   > Read `docs/client-spec/CLIENT_APP_SPEC.md` and look at the images in `screens/`. Build it exactly as specified. Use the files in `assets/` as they are. Do not draw or invent artwork or screens. Anything marked as a Decision is open: ask me before choosing.
+   > Read `docs/client-spec/CLIENT_APP_SPEC.md` and look at the images in `screens/`. Build it exactly as specified. Use the files in `assets/` as they are. Do not draw or invent artwork or screens. Anything marked "Decision needed" is open: ask me before choosing.
 
 4. Build one spec at a time, and compare your result with the screenshots as you go.
 
@@ -36,4 +36,4 @@ Four specs, one folder each. Every folder has the same layout:
 - The screenshots are the visual source of truth. If the text and a screenshot disagree, ask.
 - Use the supplied `assets/` as they are. Don't redraw them.
 - The specs are stack-neutral. You choose the framework, but not the look, the flows or the copy.
-- Each spec has a **Decisions / known gaps** section: things the prototype fakes or leaves out (for example contractor-to-driver dispatch, Arabic, Help & Support). Don't assume an answer there. Ask.
+- Wherever a spec says **"Decision needed"**, the prototype is ambiguous or fakes something (for example contractor-to-driver dispatch, Arabic, Help & Support). A recommendation is given. Confirm it before building.
